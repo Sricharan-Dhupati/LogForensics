@@ -51,3 +51,27 @@ def run(signal, source, output, live):
     typer.echo(save(report, output))
     if live and any("fallback" in t for t in report.trace):
         raise typer.Exit(2)
+
+
+@app.command()
+def dashboard(output: Path = Path("outputs/dashboard.html"), reports: Path | None = None):
+    """Export fixture replays, optionally substituting saved reports from ID/report.json."""
+    from incident_agent.core.models import Diagnosis
+    from incident_agent.reporting.dashboard import export
+
+    results = {}
+    for path in sorted(Path("scenarios").glob("[0-9]*.json")):
+        case = path.stem
+        source = Fixture.load(case)
+        saved = reports / case / "report.json" if reports else None
+        if saved and saved.is_file():
+            report = Diagnosis.model_validate_json(saved.read_text(encoding="utf-8"))
+            if report.signal != source.signal:
+                raise typer.BadParameter("Saved report belongs to a different incident")
+        else:
+            report = investigate(source.signal, source, Settings(IA_LLM="mock"))
+        results[case] = report
+    if not results:
+        raise typer.BadParameter("Run from the repository root containing scenarios/")
+    export(results, output)
+    typer.echo(str(output))
