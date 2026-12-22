@@ -1,0 +1,60 @@
+{
+  "signal": {
+    "service": "sorter",
+    "run_id": "job-09",
+    "observed_at": "2026-12-21T10:07:00Z"
+  },
+  "records": {
+    "run": {
+      "ts": "2026-12-21T10:06:00Z",
+      "data": {
+        "state": "failed",
+        "error": "no such column: depot_code"
+      }
+    },
+    "previous": {
+      "ts": "2026-12-21T10:01:00Z",
+      "data": {
+        "table": "depots",
+        "columns": [
+          "id",
+          "code"
+        ]
+      }
+    },
+    "schema": {
+      "ts": "2026-12-21T10:04:00Z",
+      "data": {
+        "table": "depots",
+        "columns": [
+          "id",
+          "code"
+        ]
+      }
+    },
+    "history": {
+      "ts": "2026-12-21T10:02:00Z",
+      "data": {
+        "sql": "SELECT id, code FROM depots",
+        "rows": 12
+      }
+    },
+    "query": {
+      "ts": "2026-12-21T10:05:00Z",
+      "data": {
+        "sql": "SELECT id, depot_code FROM depots"
+      }
+    },
+    "dependencies": {
+      "ts": "2026-12-21T10:00:00Z",
+      "data": {
+        "edges": [
+          [
+            "sorter",
+            "routing"
+          ]
+        ]
+      }
+    }
+  }
+}

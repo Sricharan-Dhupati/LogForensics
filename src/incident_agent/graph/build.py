@@ -14,10 +14,12 @@ from incident_agent.core.models import (
     ToolRequest,
     UsageMetrics,
 )
+from incident_agent.core.rules import DOMAINS, assess, diagnose_metrics
 from incident_agent.core.verify import compare
 
 
 class State(TypedDict, total=False):
+    ideas: list[str]
     available: list[str]
     facts: dict[str, Evidence]
     trace: list[str]
@@ -28,6 +30,9 @@ class State(TypedDict, total=False):
 def investigate(signal: Signal, connector: Connector, settings, planner=None) -> Diagnosis:
     if settings.IA_LLM == "gemini" and planner is None:
         raise ValueError("Missing live planner")
+
+    sources = getattr(connector, "sources", None)
+    metric = bool(sources and "query" not in sources)
 
     def collect(state, names):
         facts = state["facts"].copy()
@@ -58,8 +63,14 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
 
     def route(state):
         u = state["usage"]
+        if metric and not set(state["available"]).intersection(DOMAINS):
+            checks, _ = assess(state["facts"])
+            if checks.get("breach") is False and status(state) == "success":
+                return "diagnose"
+            if checks and {"history", "dependencies"} <= state["facts"].keys():
+                return "diagnose"
         if (
-            status(state) == "failed"
+            (status(state) == "failed" or (metric and status(state) == "success"))
             and state["available"]
             and u.iterations < settings.IA_MAX_ITERATIONS
             and u.calls < settings.IA_MAX_TOOL_CALLS
@@ -78,6 +89,8 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
         )
         available = state["available"]
         trace = state["trace"].copy()
+        if metric:
+            return gather_metrics(state, u, available, trace)
         if u.iterations == 1:
             trace.append(f"Test schema drift and query edits against {kind} failure")
         choices = []
@@ -107,7 +120,55 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
         names = list(dict.fromkeys(valid + [x for x in order if x in available]))[:2]
         return collect({**state, "usage": u, "trace": trace}, names)
 
+    def gather_metrics(state, u, available, trace):
+        facts = state["facts"]
+        ideas = list(state.get("ideas", []))
+        checks, missing = assess(facts)
+        trace.extend(missing)
+        order = ["metrics", *DOMAINS, "history", "dependencies", "deployment"]
+        if checks:
+            order = ["history", "dependencies", *order]
+        valid = []
+        if planner:
+            import re
+
+            measurements = {}
+            for name, item in facts.items():
+                measurements[name] = {
+                    k: v
+                    for k, v in item.record.items()
+                    if k in ("value", "limit", "state", "metric", "operator")
+                    and (
+                        type(v) in (int, float)
+                        or isinstance(v, str)
+                        and re.fullmatch(r"[a-z_]{1,40}", v)
+                    )
+                }
+            try:
+                choices = planner.choose(
+                    available, {"measurements": measurements, "missing": missing}, u
+                )
+                valid = [x for x in choices if x in available]
+                if idea := getattr(planner, "idea", None):
+                    ideas.append(mask(idea))
+                    trace.append("Proposed: " + ideas[-1])
+            except Exception as exc:
+                u.tokens = None
+                trace.append(type(exc).__name__)
+            if not valid:
+                trace.append("Planner fallback")
+        names = list(dict.fromkeys(valid + [x for x in order if x in available]))[:2]
+        if checks and "deployment" in names and len(names) > 1:
+            names.remove("deployment")
+        if not names:
+            names = available[:2]
+        result = collect({**state, "trace": trace, "usage": u}, names)
+        result["ideas"] = ideas
+        return result
+
     def diagnose(state):
+        if metric:
+            return {"report": diagnose_metrics(signal, state, settings, planner)}
         facts = state["facts"]
 
         def refs(*names):
@@ -138,6 +199,7 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
             ]
         )
         cause = None
+        query_fault = False
         hypotheses = []
         chain = []
         if failed:
@@ -155,7 +217,24 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
                     citations=refs("history", "query"),
                 ),
             ]
-            if verified:
+            query_fault = bool(
+                checks
+                and checks["matches_error"]
+                and checks["ordered"]
+                and not checks["unchanged_sql"]
+                and checks["missing_before"] == checks["missing_now"]
+                and facts["previous"].record == facts["schema"].record
+                and checks["same_table_history"]
+            )
+            if query_fault:
+                verified = True
+                cause = (
+                    "Edited SQL references absent field(s) "
+                    + ", ".join(checks["missing_now"])
+                    + " against an unchanged schema."
+                )
+                chain = ["Previous SQL completed", cause, "Column resolution failed"]
+            elif verified:
                 cols = ", ".join(checks["missing_now"])
                 cause = f"{checks['table']} lost required column(s) {cols}. Unchanged SQL failed to resolve a column."
                 chain = [
@@ -174,7 +253,9 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
             else "none"
             if healthy
             else "unknown",
-            domain="schema incompatibility"
+            domain="SQL transformation"
+            if query_fault
+            else "schema incompatibility"
             if verified
             else "pipeline"
             if failed
@@ -223,6 +304,7 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
             "facts": {},
             "trace": [],
             "usage": UsageMetrics(),
-            "available": ["run", "query", "schema", "previous", "history", "dependencies"],
+            "available": sources
+            or ["run", "query", "schema", "previous", "history", "dependencies"],
         }
     )["report"]

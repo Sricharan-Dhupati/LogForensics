@@ -11,12 +11,15 @@ def markdown(d: Diagnosis):
         "## Diagnosis",
         d.cause or "No root cause asserted",
         "Evidence: " + ", ".join(d.citations),
-        *d.chain,
+        *[step for step in d.chain if step != d.cause],
         "Potential downstream impact: " + (", ".join(d.affected) or "none identified"),
         "## Hypotheses",
-        *[f"- {h.explanation}: {h.assessment} [{', '.join(h.citations)}]" for h in d.hypotheses],
-        "## Compatibility",
-        str(d.checks),
+        *[
+            f"- **{h.assessment}** {h.explanation} " + (", ".join(h.citations) or "(unverified)")
+            for h in d.hypotheses
+        ],
+        "## Verification",
+        *[f"- {k.replace('_', ' ')}: {v}" for k, v in d.checks.items()],
         "## Missing information",
         *d.missing,
         "## Evidence timeline",

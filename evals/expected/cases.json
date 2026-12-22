@@ -1,0 +1,56 @@
+{
+  "01": {
+    "domain": "permissions",
+    "status": "confirmed",
+    "severity": "high",
+    "component": "write_granted"
+  },
+  "02": {
+    "domain": "configuration",
+    "status": "confirmed",
+    "severity": "high",
+    "component": "memory_mb"
+  },
+  "03": {
+    "domain": "data quality",
+    "status": "confirmed",
+    "severity": "high",
+    "component": "null_fraction"
+  },
+  "04": {
+    "domain": "rate limiting",
+    "status": "confirmed",
+    "severity": "high",
+    "component": "requests_per_minute"
+  },
+  "05": {
+    "domain": "none",
+    "status": "false_alarm",
+    "severity": "none",
+    "component": null
+  },
+  "06": {
+    "domain": "unknown",
+    "status": "confirmed",
+    "severity": "high",
+    "component": null
+  },
+  "07": {
+    "domain": "unknown",
+    "status": "confirmed",
+    "severity": "high",
+    "component": null
+  },
+  "08": {
+    "domain": "capacity",
+    "status": "confirmed",
+    "severity": "high",
+    "component": "queue_depth"
+  },
+  "09": {
+    "severity": "high",
+    "component": "depot_code",
+    "status": "confirmed",
+    "domain": "SQL transformation"
+  }
+}

@@ -46,6 +46,7 @@ markers = [
     "live: tests that call a real LLM (run on request only)",
 ]
 testpaths = ["tests"]
+pythonpath = ["."]
 filterwarnings = ["ignore::DeprecationWarning"]
 addopts = ["-m", "not live"]
 
@@ -54,3 +55,4 @@ dev = [
     "pytest",
     "ruff",
 ]
+

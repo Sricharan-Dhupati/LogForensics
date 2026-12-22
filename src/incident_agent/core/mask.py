@@ -18,7 +18,10 @@ def mask(value):
         return [mask(x) for x in value]
     if isinstance(value, str):
         value = re.sub(
-            r"(?i)\b(?:authorization|password|token|secret|api.?key|bearer)\b.*",
+            r"(?<!\w)\+?\d{1,3}[ -]?\(\d{2,4}\)[ -]?\d{3,4}[ -]?\d{4}\b", "[REDACTED]", value
+        )
+        value = re.sub(
+            r"(?i)\b(?:authorization|password|(?:access_|refresh_)?token|secret|api.?key|bearer)\b.*",
             "[REDACTED]",
             value,
         )

@@ -1,7 +1,7 @@
 # Project status
 
-Milestone 1 on feat/level1-investigation-engine covers the CLI, shared models, local SQLite producer, bounded investigation, evidence timeline, SQL verification and JSON/Markdown reports. The numbered ROADMAP.md phases remain a planning reference.
+Milestone 2 on feat/level1-investigation-engine. Local only. The original ROADMAP.md remains a planning document.
 
-Verified offline with Python 3.12. Provider contract tests use mocked responses. Two live runs with IA_MODEL=gemini-3.1-flash-lite completed without fallback (three model calls, 294 tokens per run). The default 3.8 model returned server errors during testing. Verify organizer integration requirements.
+The CLI supports a disposable SQLite pipeline plus nine read-only JSON snapshots. The graph handles tool budgets, model-selected reads, tentative explanations, independent constraint checks, comparison with previous limits, SQL verification and abstention. The offline suite covers 11 authored evaluations and additional mutations. Gemini 3.1 Flash-Lite succeeded on cases 02 and 03 after intermittent provider errors. Use IA_MODEL=gemini-3.1-flash-lite locally. A live fallback exits 2 and must not be scored as live success.
 
-Remaining Level 1 work includes additional failure classes, unfamiliar incident evaluation, broader masking and connector hardening, usage declaration and presentation. Level 2 remains deferred.
+Remaining Level 1 risks include generalizing beyond normalized measurements and simple SQL, validating organizer inputs, untrusted metadata and personal data hardening, independent hidden tests and submission materials. Historical retrieval, the dashboard and Level 2 approval packages remain deferred.

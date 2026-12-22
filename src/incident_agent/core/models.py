@@ -3,7 +3,21 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Tool = Literal["run", "history", "query", "schema", "previous", "dependencies"]
+Tool = Literal[
+    "run",
+    "history",
+    "query",
+    "schema",
+    "previous",
+    "dependencies",
+    "metrics",
+    "policy",
+    "config",
+    "quota",
+    "capacity",
+    "contract",
+    "deployment",
+]
 
 
 class Contract(BaseModel):
