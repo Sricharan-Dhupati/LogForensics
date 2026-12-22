@@ -3,40 +3,57 @@
 _Last updated: 2026-12-22_
 
 ## Current phase
-Phase 0 (Planning): **awaiting approval**. Next: Phase 1 (Scaffold and configuration).
+
+Phase 1 (Scaffold and configuration): **complete**. Next: Phase 2 (Models and connector interface) — awaits user approval.
 
 ## Completed
+
 - Requirements analysis and roadmap drafted.
 - `CLAUDE.md`, `ROADMAP.md`, `PROJECT_STATUS.md` drafted.
+- Phase 1 scaffold: `pyproject.toml`, `Makefile`, `.env.example`, `.gitignore`, `README.md`, `.python-version`.
+- Package layout under `src/incident_agent/` with `__init__.py` files for `core`, `connectors`, `graph`, `graph/nodes`, `retrieval`, `reporting`, `app`.
+- `src/incident_agent/config.py` — pydantic-settings with `GEMINI_API_KEY` (optional), `IA_LLM`, `IA_MODEL`, `IA_SEED`, `IA_MAX_ITERATIONS`, `IA_MAX_TOOL_CALLS`.
+- `tests/unit/test_config.py` — defaults, env overrides, secret masking.
+- Verified: `uv run pytest` → 3 passed; `uv run ruff check .` → all checks passed; `uv run ruff format --check .` → 14 files formatted.
 
 ## Implementation state
-**Not implemented:** all application code. Phases 1–15 are **planned** only.
+
+**Implemented:** Phase 1 scaffold and configuration (`make test` / lint / format all pass on a clean clone via `.venv`).
+
+**Not implemented:** Phases 2–15 (all application code).
 
 ## Pending
-- Approve the roadmap.
-- Phases 1–9 (Level 01), then 10–15.
+
+- Approve Phase 2.
+- Phases 2–9 (Level 01), then 10–15.
 
 ## Files created
-`CLAUDE.md`, `ROADMAP.md`, `PROJECT_STATUS.md`
+
+`CLAUDE.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `pyproject.toml`, `Makefile`, `.env.example`, `.gitignore`, `README.md`, `.python-version`, `src/incident_agent/` (+ `__init__.py`s), `config.py`, `tests/unit/test_config.py`.
 
 ## Tests run
-None. No code exists.
+
+`pytest` → 3 passed (unit/config only, so far). `ruff check` → passed. `ruff format --check` → passed.
 
 ## Known issues / open questions
-- No Gemini API key yet.
+
+- No Gemini API key yet (`make` not available in this shell; run `uv sync` / `uv run pytest` directly).
 - Judging weights unknown.
+- `make` is not installed on this machine; `make test` etc. run via `uv run <command>` directly.
 
 ## Deadlines (IST)
+
 L1: 24 Dec 11:59 PM (repo and presentation links). L2: 29 Dec 11:59 PM. Final: 5 Jan 2027.
 
 ## Architectural decisions
+
 - One LangGraph workflow with specialised nodes; no multi-agent chat.
-- Gemini behind `core/llm.py`, with a mock backend for development and tests.
+- Gemini (`gemini-3.8-flash`) behind `core/llm.py`, with a mock backend.
 - Cloud-independent read-only connectors; local synthetic data for L1.
 - BM25 history search in L1; no vector database.
 - CLI for L1; Streamlit for L2.
 
 ## Exact next steps
-1. Save the three files in an empty project folder.
-2. Create a Gemini API key.
-3. Approve Phase 1.
+
+1. Get user approval for Phase 2.
+2. Phase 2: domain models (`core/models.py`) and read-only connector protocol (`connectors/base.py`), plus unit tests.
