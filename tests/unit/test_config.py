@@ -3,8 +3,11 @@
 from incident_agent.config import Settings
 
 
-def test_defaults_load_without_api_key():
-    settings = Settings()
+def test_defaults_load_without_api_key(monkeypatch):
+    for name in Settings.model_fields:
+        monkeypatch.delenv(name, raising=False)
+    settings = Settings(_env_file=None)
+    assert settings.GEMINI_API_KEY is None
     assert settings.IA_LLM == "gemini"
     assert settings.IA_MODEL == "gemini-3.8-flash"
     assert settings.IA_MAX_ITERATIONS == 5

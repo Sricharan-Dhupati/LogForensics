@@ -27,13 +27,17 @@ class Gemini:
 
     def choose(self, available, kind, usage):
         usage.model_calls += 1
+        schema = Plan.model_json_schema()
+        tools = schema["properties"]["tools"]
+        tools["items"]["enum"] = list(available)
+        tools.update(minItems=1, maxItems=min(2, len(available)))
         response = self.client.models.generate_content(
             model=self.settings.IA_MODEL,
             contents=json.dumps({"available": available, "observations": kind}),
             config={
                 "system_instruction": PROMPT,
                 "response_mime_type": "application/json",
-                "response_schema": Plan,
+                "response_json_schema": schema,
                 "temperature": 0,
                 "seed": self.settings.IA_SEED,
             },

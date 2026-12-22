@@ -112,6 +112,14 @@ def test_provider_contract(platform, monkeypatch, invalid):
     assert report.cause and report.usage.model_calls == 3
     assert report.usage.tokens == (None if invalid else 96)
     assert "delivery_status" not in str(client.models.generate_content.call_args_list)
+    for call in client.models.generate_content.call_args_list:
+        import json
+
+        available = json.loads(call.kwargs["contents"])["available"]
+        schema = call.kwargs["config"]["response_json_schema"]["properties"]["tools"]
+        assert schema["items"]["enum"] == available
+        assert schema["minItems"] == 1
+        assert schema["maxItems"] == min(2, len(available))
     assert "execute" not in str(report.trace)
     if not invalid:
         assert "dependencies" in report.trace[2]
