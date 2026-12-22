@@ -55,4 +55,3 @@ dev = [
     "pytest",
     "ruff",
 ]
-

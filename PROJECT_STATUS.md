@@ -1,7 +1,17 @@
-# Project status
+# Milestone 3 status
 
-Milestone 2 on feat/level1-investigation-engine. Local only. The original ROADMAP.md remains a planning document.
+Feature branch only. Frozen investigation and dashboard revision 941eeb8. The offline evaluation includes 14 snapshots, 2 SQLite runs and 6 additional generated challenges (seed 20261222) authored after the freeze. All 22 passed on the first combined run. The extra cases cover a boundary, silent violation, conflicting observations, late policy, overlapping controls and a graph cycle. These are internal checks, not independent organizer tests. Scoring checks exact labels, cause presence, component and citation existence. It cannot establish semantic accuracy on arbitrary logs.
 
-The CLI supports a disposable SQLite pipeline plus nine read-only JSON snapshots. The graph handles tool budgets, model-selected reads, tentative explanations, independent constraint checks, comparison with previous limits, SQL verification and abstention. The offline suite covers 11 authored evaluations and additional mutations. Gemini 3.1 Flash-Lite succeeded on cases 02 and 03 after intermittent provider errors. Use IA_MODEL=gemini-3.1-flash-lite locally. A live fallback exits 2 and must not be scored as live success.
+Successful Gemini 3.1 Flash-Lite runs used synthetic evidence. The following counts exclude failed attempts with unavailable token counts.
 
-Remaining Level 1 risks include generalizing beyond normalized measurements and simple SQL, validating organizer inputs, untrusted metadata and personal data hardening, independent hidden tests and submission materials. Historical retrieval, the dashboard and Level 2 approval packages remain deferred.
+| Case | Planner calls | Tokens |
+| --- | ---: | ---: |
+| 02 | 2 | 415 |
+| 03 | 2 | 410 |
+| 06 | 2 | 412 |
+| 09 | 3 | 294 |
+| 10 | 2 | 375 |
+
+Two transient provider failures required rerunning 03 and 02. Keep the offline path available. The HTML viewer is a recorded replay. It does not operate live infrastructure. Only snapshots with prior edges offer before/after topology.
+
+Remaining risks include arbitrary input normalization, limited single-observation joins, policy attribution, uncalibrated confidence and best-effort redaction. Confirm the organizer interface and evaluate genuinely independent incidents before claiming general performance. No submission, push, remediation or approval workflow is included.

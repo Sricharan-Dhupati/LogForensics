@@ -1,6 +1,14 @@
 # LogForensics
 
-Milestone 2 investigates a local shipment pipeline and synthetic incident snapshots for the IITM FedEx SMART Center hackathon. Python 3.12 and uv are the tested setup.
+Milestone 3 investigates a local shipment pipeline and synthetic incident snapshots for the IITM FedEx SMART Center hackathon. Python 3.12 and uv are the tested setup.
+
+## Open the investigation dashboard
+
+From the repository root run `uv sync --locked` then `uv run incident-agent dashboard`. Open outputs/dashboard.html in a browser. This offline replay uses synthetic inputs and makes no network requests. Select case 10 to compare the previous and current route, scrub through the event timestamps, click evidence IDs and review advisory runbooks. The diagnosis reflects the complete record even during playback.
+
+To include a live planner result in an export, set GEMINI_API_KEY and IA_MODEL in your ignored .env (tested with gemini-3.1-flash-lite). Run `uv run incident-agent investigate 10 --live --output outputs/live/10`, then `uv run incident-agent dashboard --reports outputs/live`. Missing reports are generated using local rules. A reported fallback is a degraded run. Provider exceptions stop subsequent model requests for that investigation. Never share .env or real customer data.
+
+Cases 10–14 ingest a timestamped events array instead of a metric snapshot. Each request has at most one gateway observation, baseline, route change and topology. The investigator matches trace, endpoint, service, status and time. A changed route is a lead. A gateway error alone cannot prove the server-side cause. Historical leads are ranked by BM25 over curated synthetic examples after diagnosis and never become evidence. Confidence is categorical, not a probability.
 
 ## Run
 
@@ -48,4 +56,4 @@ SQL planning sends tool names, failure category and comparison flags. Snapshot p
 
 ## Scope
 
-SQL checks cover simple single-table queries. The snapshot connector expects the documented format. Tests use real SQLite and simulated Gemini responses. No GCP, write tools, remediation, UI or approval workflow are included. See PROJECT_STATUS.md for remaining work.
+SQL checks cover simple single-table queries. The snapshot connector expects the documented format. Tests use real SQLite and simulated Gemini responses. No GCP, write tools, remediation or approval workflow are included. See PROJECT_STATUS.md for remaining work.

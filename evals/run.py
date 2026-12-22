@@ -30,6 +30,7 @@ def evaluate():
                 "cited": valid,
                 "tools": d.usage.calls,
                 "tokens": d.usage.tokens,
+                "confidence": d.confidence,
                 "pass": actual == expected
                 and valid
                 and bool(d.cause) == bool(expected["component"]),
@@ -58,6 +59,11 @@ def evaluate():
                 investigate(signal, Local(path), settings),
                 expected,
             )
+    from evals.challenge import challenges
+
+    for label, data, expected in challenges():
+        source = Fixture(data)
+        score("challenge-" + label, investigate(source.signal, source, settings), expected)
     return rows
 
 
