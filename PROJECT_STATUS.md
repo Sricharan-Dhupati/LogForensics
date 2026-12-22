@@ -1,42 +1,7 @@
-# Project Status
+# Project status
 
-_Last updated: 2026-12-22_
+Milestone 1 on feat/level1-investigation-engine covers the CLI, shared models, local SQLite producer, bounded investigation, evidence timeline, SQL verification and JSON/Markdown reports. The numbered ROADMAP.md phases remain a planning reference.
 
-## Current phase
-Phase 0 (Planning): **awaiting approval**. Next: Phase 1 (Scaffold and configuration).
+Verified offline with Python 3.12. Provider contract tests use mocked responses. Live Gemini credentials, quota and model availability remain unverified. Before broadening scope, validate --live and check organizer integration requirements.
 
-## Completed
-- Requirements analysis and roadmap drafted.
-- `CLAUDE.md`, `ROADMAP.md`, `PROJECT_STATUS.md` drafted.
-
-## Implementation state
-**Not implemented:** all application code. Phases 1–15 are **planned** only.
-
-## Pending
-- Approve the roadmap.
-- Phases 1–9 (Level 01), then 10–15.
-
-## Files created
-`CLAUDE.md`, `ROADMAP.md`, `PROJECT_STATUS.md`
-
-## Tests run
-None. No code exists.
-
-## Known issues / open questions
-- No Gemini API key yet.
-- Judging weights unknown.
-
-## Deadlines (IST)
-L1: 24 Dec 11:59 PM (repo and presentation links). L2: 29 Dec 11:59 PM. Final: 5 Jan 2027.
-
-## Architectural decisions
-- One LangGraph workflow with specialised nodes; no multi-agent chat.
-- Gemini behind `core/llm.py`, with a mock backend for development and tests.
-- Cloud-independent read-only connectors; local synthetic data for L1.
-- BM25 history search in L1; no vector database.
-- CLI for L1; Streamlit for L2.
-
-## Exact next steps
-1. Save the three files in an empty project folder.
-2. Create a Gemini API key.
-3. Approve Phase 1.
+Remaining Level 1 work includes additional failure classes, unfamiliar incident evaluation, broader masking and connector hardening, usage declaration and presentation. Level 2 remains deferred.
