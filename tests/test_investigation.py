@@ -109,7 +109,7 @@ def test_provider_contract(platform, monkeypatch, invalid):
     monkeypatch.setattr("google.genai.Client", Mock(return_value=client))
     settings = Settings(GEMINI_API_KEY="fake", IA_LLM="gemini")
     report = investigate(*platform, settings, Gemini(settings))
-    assert report.cause and report.usage.model_calls == 3
+    assert report.cause and report.usage.model_calls == (1 if invalid else 3)
     assert report.usage.tokens == (None if invalid else 96)
     assert "delivery_status" not in str(client.models.generate_content.call_args_list)
     for call in client.models.generate_content.call_args_list:

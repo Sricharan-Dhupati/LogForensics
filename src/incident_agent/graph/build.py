@@ -34,6 +34,8 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
     sources = getattr(connector, "sources", None)
     metric = bool(sources and "query" not in sources)
 
+    circuit_open = False
+
     def collect(state, names):
         facts = state["facts"].copy()
         usage = state["usage"].model_copy()
@@ -44,11 +46,28 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
                 continue
             available.remove(name)
             usage.calls += 1
-            result = connector.read(signal, ToolRequest(tool=name))
+            try:
+                result = connector.read(signal, ToolRequest(tool=name))
+            except (OSError, ValueError):
+                result = None
             if result is None:
                 trace.append(f"{name} unavailable")
                 continue
             ts, data = result
+            if name == "dependencies":
+                edges = data.get("edges")
+                if (
+                    not isinstance(edges, list)
+                    or len(edges) > 500
+                    or not all(
+                        isinstance(pair, list)
+                        and len(pair) == 2
+                        and all(isinstance(node, str) and 0 < len(node) < 129 for node in pair)
+                        for pair in edges
+                    )
+                ):
+                    trace.append("Invalid dependency metadata")
+                    continue
             item = Evidence(id=f"E{usage.calls:02}", timestamp=ts, source=name, record=mask(data))
             if item.timestamp > signal.observed_at:
                 trace.append(f"{name} discarded after alert time")
@@ -79,6 +98,7 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
         return "diagnose"
 
     def gather(state):
+        nonlocal circuit_open
         u = state["usage"].model_copy()
         u.iterations += 1
         facts = state["facts"]
@@ -94,7 +114,7 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
         if u.iterations == 1:
             trace.append(f"Test schema drift and query edits against {kind} failure")
         choices = []
-        if planner:
+        if planner and not circuit_open:
             try:
                 context = {"failure": kind}
                 if "query" in facts and "history" in facts:
@@ -107,6 +127,7 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
                     ].record.get("columns")
                 choices = planner.choose(available, context, u)
             except Exception as exc:
+                circuit_open = True
                 u.tokens = None
                 trace.append("Planner error: " + type(exc).__name__ + "; using local selection")
         order = (
@@ -121,6 +142,7 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
         return collect({**state, "usage": u, "trace": trace}, names)
 
     def gather_metrics(state, u, available, trace):
+        nonlocal circuit_open
         facts = state["facts"]
         ideas = list(state.get("ideas", []))
         checks, missing = assess(facts)
@@ -129,7 +151,7 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
         if checks:
             order = ["history", "dependencies", *order]
         valid = []
-        if planner:
+        if planner and not circuit_open:
             import re
 
             measurements = {}
@@ -153,6 +175,7 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
                     ideas.append(mask(idea))
                     trace.append("Proposed: " + ideas[-1])
             except Exception as exc:
+                circuit_open = True
                 u.tokens = None
                 trace.append(type(exc).__name__)
             if not valid:
