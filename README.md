@@ -1,59 +1,120 @@
 # LogForensics
 
-Milestone 3 investigates a local shipment pipeline and synthetic incident snapshots for the IITM FedEx SMART Center hackathon. Python 3.12 and uv are the tested setup.
+**Read-only incident investigation for data pipelines · Milestones 1–3**
 
-## Open the investigation dashboard
+LogForensics investigates a failed job or suspicious measurement, checks competing explanations against retrieved evidence, and produces a diagnosis you can replay. This branch is the Level 1 implementation for the [IIT Madras × FedEx hackathon](https://api.unstop.com/hackathons/shaastra-fedex-hackathon-2027-iit-madras-1866058).
 
-From the repository root run `uv sync --locked` then `uv run incident-agent dashboard`. Open outputs/dashboard.html in a browser. This offline replay uses synthetic inputs and makes no network requests. Select case 10 to compare the previous and current route, scrub through the event timestamps, click evidence IDs and review advisory runbooks. The diagnosis reflects the complete record even during playback.
+The quickest way to see how it works is to compare two missing-column failures. In the SQLite demo, the source schema changes. In case 09, the SQL changes while the schema stays fixed. The error looks similar, but the evidence points to different causes.
 
-To include a live planner result in an export, set GEMINI_API_KEY and IA_MODEL in your ignored .env (tested with gemini-3.1-flash-lite). Run `uv run incident-agent investigate 10 --live --output outputs/live/10`, then `uv run incident-agent dashboard --reports outputs/live`. Missing reports are generated using local rules. A reported fallback is a degraded run. Provider exceptions stop subsequent model requests for that investigation. Never share .env or real customer data.
+[Quick start](#quick-start) · [Demo cases](#demo-cases) · [Gemini setup](#optional-gemini-planning) · [Architecture and inputs](docs/architecture.md) · [Evaluation and limits](docs/evaluation.md)
 
-Cases 10–14 ingest a timestamped events array instead of a metric snapshot. Each request has at most one gateway observation, baseline, route change and topology. The investigator matches trace, endpoint, service, status and time. A changed route is a lead. A gateway error alone cannot prove the server-side cause. Historical leads are ranked by BM25 over curated synthetic examples after diagnosis and never become evidence. Confidence is categorical, not a probability.
+## Quick start
 
-## Run
+Use Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/). Run all commands from the repository root. The initial dependency sync needs internet access unless the packages are cached. No model credentials are required for the local demo.
 
 ```sh
+git clone --branch feat/milestone-3-investigation --single-branch https://github.com/Sricharan-Dhupati/LogForensics.git
+cd LogForensics
 uv sync --locked
-uv run incident-agent demo
-uv run incident-agent demo --healthy --output outputs/healthy
+uv run incident-agent demo --output outputs/schema
+uv run incident-agent dashboard
+```
+
+Open **`outputs/dashboard.html`** in a browser. It is a self-contained replay of the 14 numbered snapshots. The SQLite demo writes a separate report at `outputs/schema/report.md`.
+
+If you already cloned the repository, save your current changes before switching branches.
+
+```sh
+git fetch origin
+git switch feat/milestone-3-investigation
+uv sync --locked
+```
+
+## Demo cases
+
+| Run | What to look for |
+| --- | --- |
+| `uv run incident-agent demo` | A disposable SQLite producer renames a field. The same SQL succeeds before the change and fails afterward. |
+| `uv run incident-agent demo --healthy` | The matching execution succeeded. Triage closes the execution alert after one read. |
+| `uv run incident-agent investigate 09` | The edited query references an absent field. The previous projection still resolves. |
+| `uv run incident-agent investigate 03` | A job succeeded, but 42% of values were null against a 1% limit. |
+| `uv run incident-agent investigate 02` | A 720 MB observation fits the previous 1,024 MB cap and exceeds the new 512 MB cap. |
+| `uv run incident-agent investigate 07` | The run and independent measurement disagree. The report confirms the failure and withholds the cause. |
+| `uv run incident-agent investigate 10` | Compare the old and new route and inspect the matching gateway and caller responses. |
+
+**Dashboard walkthrough.** Select case 10, toggle **Before** and **At incident**, and click a service to inspect its downstream connections. Select **Replay** or drag the event slider. Click an evidence ID to inspect the corresponding record. Compare **Checks** with **Hypotheses**, then open **Tool trace**. The finding always describes the full investigation. The timeline selects observations, not a new diagnosis at every frame.
+
+### Preserve separate reports
+
+The default output folder is `outputs/`. Use different folders when comparing investigations.
+
+```sh
+uv run incident-agent investigate 02 --output outputs/02
+uv run incident-agent investigate 07 --output outputs/07
+```
+
+| Artifact | Contents |
+| --- | --- |
+| `report.md` | Human-readable finding, evidence, hypotheses and missing information |
+| `report.json` | Structured incident, causal chain, checks, confidence, citations and usage |
+| `trace.jsonl` | Ordered investigation events and tool activity |
+| `evidence.sqlite` | Masked observations, timestamps, sources and SHA-256 payload hashes |
+
+Running again in the same folder replaces the report and trace. SQLite records for the same run ID are replaced. Use synthetic data only. Local reports can still contain sensitive values even with masking.
+
+## Optional Gemini planning
+
+Copy `.env.example` to `.env` using **one** of these commands if a local file does not already exist.
+
+| Shell | Command |
+| --- | --- |
+| PowerShell | `Copy-Item .env.example .env` |
+| macOS or Linux | `cp .env.example .env` |
+
+Set `GEMINI_API_KEY` locally using [Google AI Studio](https://aistudio.google.com/apikey). Set `IA_MODEL=gemini-3.1-flash-lite` to reproduce the tested setup if that model is available to your account. The sample defaults to a different model. Keep credentials out of Git, screenshots, reports and shell history.
+
+```sh
+uv run incident-agent investigate 10 --live --output outputs/live/10
+uv run incident-agent dashboard --reports outputs/live
+```
+
+The CLI uses local rules unless you pass `--live`. Live mode calls Gemini for read selection and tentative explanations. Deterministic checks decide which conclusions the report can assert. Live calls may incur charges. The dashboard uses matching saved reports by case ID and fills missing cases with local runs.
+
+| Setting | Behavior |
+| --- | --- |
+| `IA_MAX_ITERATIONS` | Default 5 investigation rounds |
+| `IA_MAX_TOOL_CALLS` | Default 25 read attempts |
+| `IA_SEED` | Optional model seed. Identical responses are not guaranteed. |
+| `IA_MODEL` | Model identifier for live planning |
+
+If the planner raises an exception, the workflow stops calling it for that investigation. A live fallback is recorded in the trace and the CLI exits with code 2. Check the trace before counting a result as live. A null token total means usage was unavailable.
+
+## Verify the build
+
+```sh
 uv run pytest -q
 uv run ruff check .
 uv run ruff format --check .
-```
-
-The first run writes outputs/report.json and outputs/report.md. Choose another --output directory to retain previous results. The default mock planner uses local rules and needs no API key. The healthy control verifies the same run and closes a failed-execution alert as a false alarm. It does not assess data quality.
-
-## Snapshot investigations
-
-Run from the repository root. Add --live to ask Gemini to suggest tentative explanations and prioritize evidence. Use a different output directory for each run.
-
-```sh
-uv run incident-agent investigate 02 --output outputs/config
-uv run incident-agent investigate 03 --output outputs/quality
-uv run incident-agent investigate 07 --output outputs/contradiction
-uv run incident-agent investigate 09 --output outputs/sql
 uv run python -m evals.run
 ```
 
-Cases 01–04 cover access, memory, data quality and request limits. Case 05 is a successful control. Cases 06 and 07 have missing or inconsistent observations. Case 08 tests queue capacity. Case 09 changes SQL while keeping the schema stable. The offline evaluator also runs both SQLite scenarios. Expected answers stay in evals/expected. Checks cover status, severity, domain, implicated field or metric, abstention and citation existence. These are authored regression cases, not independent hidden tests.
+The Milestone 3 reference run passed **73 automated tests and 22 internal evaluations**. These results cover authored scenarios and generated challenges. They do not measure accuracy on organizer-provided incidents. See [evaluation details](docs/evaluation.md) for scoring, live usage and known gaps.
 
-The connector reads scenarios/NN.json. Each file describes one service and run, an alert timestamp and per-source observations with ts and data. The investigation compares a run measurement with a second sample and an effective min/max rule. The source type determines the domain. A compliant successful run closes early. A breach with a previous passing baseline is tested against the old limit. The report describes the immediate violation. It does not establish why the measurement changed. Unsupported inputs may require normalization or a new verifier.
+## Milestone scope
 
-Evidence is saved to evidence.sqlite with payload hashes and run-scoped IDs. Trace events go to trace.jsonl. Reusing the same output directory replaces reports and reusing a run ID replaces that evidence. Trust only synthetic fixtures here. Do not submit real customer logs. The connector is read-only, but reports persist locally.
+| Milestone | Delivered |
+| --- | --- |
+| 1 | Shared Pydantic contracts, CLI, SQLite simulation, read-only connector and SQL compatibility checks |
+| 2 | Bounded LangGraph investigation, metric and policy comparison, Gemini planning, evidence persistence and evaluation |
+| 3 | HTTP event correlation, time cutoffs, failure handling, redaction tests, BM25 runbook lookup and interactive replay |
 
-## Optional Gemini planner
+The project ends at diagnosis and reporting. The investigator has no operational write tools. The simulator writes only to its own disposable database. The dashboard is an offline viewer. This repository includes synthetic inputs and local connectors, with no production cloud connection.
 
-Copy .env.example to .env, set GEMINI_API_KEY and set IA_MODEL to an accessible model supporting structured output. Never commit credentials. Run `uv run incident-agent demo --live`. The demo explicitly selects its backend via --live regardless of IA_LLM. The configured model name is a placeholder until verified with your account.
+## Troubleshooting
 
-SQL planning sends tool names, failure category and comparison flags. Snapshot planning also sends selected metric names, states, numbers, operators and missing-check labels in src/incident_agent/core/llm.py. Temperature is zero, IA_SEED is optional. Gemini ranks the next reads. Local rules complete missing choices and verify the final diagnosis. A provider error or unusable plan is recorded as a fallback and produces exit code 2 after report generation. Unknown token usage is null. Each invocation records model, tool counts, iterations and token totals. See uv.lock for SDK versions.
+- **Scenario unavailable** — Run from the repository root and preserve leading zeroes such as `02`.
+- **Dashboard is missing** — Run the dashboard command after syncing. The generated HTML lives under the ignored outputs folder.
+- **Missing key or provider error** — Verify the local environment file, model access and quota. Omit `--live` for a deterministic local run.
+- **Cause withheld** — Check missing evidence, timestamps, conflicting observations and read limits. An unresolved cause can be the expected result.
 
-## How it works
-
-1. The producer in app/simulator.py creates a temporary SQLite database, runs a successful query, optionally renames a field, and records the next execution result. Events use a synthetic monotonically increasing clock. The producer closes before investigation.
-2. A LangGraph workflow receives the run signal. The connector opens the completed database read-only and exposes six bounded metadata lookups. The investigator never executes retrieved SQL. NetworkX identifies potentially affected descendants. A failed run with downstream dependencies is high severity in this demo.
-3. SQLGlot compares projected fields with both schemas. High confidence requires consistent timestamps, the same SQL on the successful run, a previously resolvable field and a current missing column matching the actual error. This establishes a compatibility break, not the identity of whoever caused it. Unsupported cases yield no cause. Reports include evidence IDs and the decision trace.
-4. Reports are the durable evidence record. The temporary platform is discarded. Only run this demonstration with synthetic inputs. Masking is best effort and not a general PII filter.
-
-## Scope
-
-SQL checks cover simple single-table queries. The snapshot connector expects the documented format. Tests use real SQLite and simulated Gemini responses. No GCP, write tools, remediation or approval workflow are included. See PROJECT_STATUS.md for remaining work.
+The [architecture guide](docs/architecture.md) explains how to add a fixture. [PROJECT_STATUS.md](PROJECT_STATUS.md) records the tested milestone. [ROADMAP.md](ROADMAP.md) is the original planning document, including work outside this branch.
