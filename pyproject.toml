@@ -1,0 +1,55 @@
+[project]
+name = "incident-agent"
+version = "0.1.0"
+description = "Incident Intelligence Agentic Framework — L1 scaffold"
+readme = "README.md"
+authors = [
+    { name = "Sricharan-Dhupati", email = "sricharan.dhu@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "langgraph",
+    "google-genai",
+    "pydantic",
+    "pydantic-settings",
+    "duckdb",
+    "networkx",
+    "rank-bm25",
+    "detect-secrets",
+    "jinja2",
+    "pyyaml",
+    "tenacity",
+    "typer",
+]
+
+[project.scripts]
+incident-agent = "incident_agent:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+markers = [
+    "live: tests that call a real LLM (run on request only)",
+]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+addopts = ["-m", "not live"]
+
+[tool.uv]
+dev-dependencies = [
+    "pytest",
+    "ruff",
+]
