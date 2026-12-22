@@ -1,10 +1,12 @@
 import json
 from pathlib import Path
+
 import pytest
-from incident_agent.connectors.fixtures import Fixture
+
 from incident_agent.config import Settings
-from incident_agent.graph.build import investigate
+from incident_agent.connectors.fixtures import Fixture
 from incident_agent.core.mask import mask
+from incident_agent.graph.build import investigate
 
 
 def snapshot():

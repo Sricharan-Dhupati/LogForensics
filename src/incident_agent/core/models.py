@@ -1,10 +1,10 @@
-from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 Tool = Literal[
     "run",
+    "gateway",
     "history",
     "query",
     "schema",
@@ -27,13 +27,13 @@ class Contract(BaseModel):
 class Signal(Contract):
     run_id: str
     service: str
-    observed_at: datetime
+    observed_at: AwareDatetime
 
 
 class Evidence(Contract):
     id: str
     source: Tool
-    timestamp: datetime
+    timestamp: AwareDatetime
     record: dict
 
 
@@ -66,6 +66,7 @@ class Diagnosis(Contract):
     backend: str
     model: str
     confidence: Literal["high", "medium", "low"]
+    leads: list[str] = Field(default_factory=list)
     cause: str | None
     chain: list[str]
     hypotheses: list[Hypothesis]

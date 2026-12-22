@@ -52,5 +52,35 @@
     "component": "depot_code",
     "status": "confirmed",
     "domain": "SQL transformation"
+  },
+  "10": {
+    "status": "confirmed",
+    "domain": "routing",
+    "severity": "high",
+    "component": "east"
+  },
+  "11": {
+    "status": "confirmed",
+    "domain": "dependency",
+    "severity": "high",
+    "component": "east"
+  },
+  "12": {
+    "status": "confirmed",
+    "domain": "unknown",
+    "severity": "high",
+    "component": null
+  },
+  "13": {
+    "status": "confirmed",
+    "domain": "rate limiting",
+    "severity": "high",
+    "component": "east"
+  },
+  "14": {
+    "status": "confirmed",
+    "domain": "permissions",
+    "severity": "high",
+    "component": "east"
   }
 }

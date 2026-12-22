@@ -22,6 +22,8 @@ def markdown(d: Diagnosis):
         *[f"- {k.replace('_', ' ')}: {v}" for k, v in d.checks.items()],
         "## Missing information",
         *d.missing,
+        "## Historical leads (not evidence)",
+        *d.leads,
         "## Evidence timeline",
         *[f"- {e.timestamp.isoformat()} {e.id} {e.source} {e.record}" for e in d.timeline],
         "## Investigation trace",

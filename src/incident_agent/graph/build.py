@@ -34,6 +34,7 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
     sources = getattr(connector, "sources", None)
     metric = bool(sources and "query" not in sources)
 
+    http = getattr(connector, "http", False)
     circuit_open = False
 
     def collect(state, names):
@@ -69,8 +70,9 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
                     trace.append("Invalid dependency metadata")
                     continue
             item = Evidence(id=f"E{usage.calls:02}", timestamp=ts, source=name, record=mask(data))
-            if item.timestamp > signal.observed_at:
-                trace.append(f"{name} discarded after alert time")
+            cutoff = facts["run"].timestamp if "run" in facts else signal.observed_at
+            if item.timestamp > cutoff:
+                trace.append(f"{name} discarded after incident cutoff")
                 continue
             facts[name] = item
             trace.append(f"{item.id} retrieved {name}")
@@ -146,8 +148,12 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
         facts = state["facts"]
         ideas = list(state.get("ideas", []))
         checks, missing = assess(facts)
+        if http:
+            missing = ["Join gateway and caller response, compare prior route"]
         trace.extend(missing)
         order = ["metrics", *DOMAINS, "history", "dependencies", "deployment"]
+        if http:
+            order = ["gateway", "deployment", "dependencies", "history"]
         if checks:
             order = ["history", "dependencies", *order]
         valid = []
@@ -159,7 +165,7 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
                 measurements[name] = {
                     k: v
                     for k, v in item.record.items()
-                    if k in ("value", "limit", "state", "metric", "operator")
+                    if k in ("value", "limit", "state", "metric", "operator", "status")
                     and (
                         type(v) in (int, float)
                         or isinstance(v, str)
@@ -191,7 +197,12 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
 
     def diagnose(state):
         if metric:
-            return {"report": diagnose_metrics(signal, state, settings, planner)}
+            from incident_agent.core.events import diagnose_http
+
+            report = diagnose_metrics(signal, state, settings, planner)
+            if http:
+                report = diagnose_http(signal, state, report)
+            return {"report": report}
         facts = state["facts"]
 
         def refs(*names):
@@ -322,7 +333,7 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
     for node in ("triage", "gather"):
         graph.add_conditional_edges(node, route, ["gather", "diagnose"])
     graph.add_edge("diagnose", END)
-    return graph.compile().invoke(
+    report = graph.compile().invoke(
         {
             "facts": {},
             "trace": [],
@@ -331,3 +342,13 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
             or ["run", "query", "schema", "previous", "history", "dependencies"],
         }
     )["report"]
+    from incident_agent.retrieval.history import matches
+
+    observed = next((item.record for item in report.timeline if item.source == "run"), {})
+    terms = f"{report.incident.domain} {observed.get('metric', '')} {observed.get('status', '')}"
+    safe_signal = signal.model_copy(
+        update={"service": mask(signal.service), "run_id": mask(signal.run_id)}
+    )
+    return report.model_copy(
+        update={"leads": matches(terms), "signal": safe_signal, "chain": mask(report.chain)}
+    )
