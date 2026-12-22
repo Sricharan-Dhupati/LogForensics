@@ -1,3 +1,9 @@
+# Milestone 4 · Local human review
+
+Phases 12 and 13 now include evidence-linked advisory options, risk, impact, offline compatibility predictions, validation and rollback, versioned JSON/Markdown packages, investigation replay and a persistent human gate. Use the README for CLI and local desk commands. No operational execution or external publication is included.
+
+The review layer uses curated playbooks. Revisions rerun local investigation and handle impact and rollback questions with fixed checks. The server assumes one trusted operator and synthetic data. Before submission obtain independent incident tests, validate organizer-specific inputs and prepare presentation, design and usage materials.
+
 # Milestone 3 status
 
 Feature branch only. Frozen investigation and dashboard revision 941eeb8. The offline evaluation includes 14 snapshots, 2 SQLite runs and 6 additional generated challenges (seed 20261222) authored after the freeze. All 22 passed on the first combined run. The extra cases cover a boundary, silent violation, conflicting observations, late policy, overlapping controls and a graph cycle. These are internal checks, not independent organizer tests. Scoring checks exact labels, cause presence, component and citation existence. It cannot establish semantic accuracy on arbitrary logs.

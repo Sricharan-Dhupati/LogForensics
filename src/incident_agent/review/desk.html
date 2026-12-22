@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>LogForensics · Review desk</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    a {
+      color: #076b59;
+      font-weight: 600;
+    }
+    body {
+      margin: 0;
+      background: #f1f5f5;
+      color: #152f39;
+      font:
+        15px/1.52 "Segoe UI",
+        sans-serif;
+    }
+    header,
+    .row,
+    .flex {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header,
+    .row {
+      justify-content: space-between;
+    }
+    header {
+      background: #102b35;
+      color: white;
+      padding: 17px 4%;
+    }
+    header strong {
+      font-size: 20px;
+      letter-spacing: -0.7px;
+    }
+    header svg {
+      width: 29px;
+    }
+    header span {
+      color: #b3cecf;
+    }
+    main {
+      max-width: 1240px;
+      margin: 28px auto;
+      padding: 0 25px;
+    }
+    small,
+    label {
+      font:
+        600 12px/1.5 Consolas,
+        monospace;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #536c73;
+    }
+    header small {
+      color: #7ce6c9;
+    }
+    button,
+    textarea,
+    select {
+      font: inherit;
+      border: 1px solid #bacacb;
+      border-radius: 6px;
+      background: white;
+      color: inherit;
+      padding: 9px 13px;
+    }
+    button,
+    select {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover {
+      background: #eff8f6;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+    button:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid #48b69e;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(25px, 3vw, 36px);
+      letter-spacing: -1px;
+    }
+    h2 {
+      font-size: 18px;
+      letter-spacing: -0.4px;
+    }
+    p,
+    dd,
+    pre {
+      overflow-wrap: anywhere;
+    }
+    section {
+      background: white;
+      border: 1px solid #d6e0e1;
+      border-radius: 10px;
+      padding: 22px;
+      margin-top: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+      gap: 20px;
+    }
+    .finding {
+      border-left: 4px solid #147f6a;
+    }
+    .finding p {
+      font-size: 17px;
+      margin: 6px 0;
+    }
+    .pill {
+      font-size: 13px;
+      font-weight: bold;
+      background: #def4e9;
+      color: #08624f;
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    .pending,
+    .medium {
+      background: #fff1d5;
+      color: #864f00;
+    }
+    .high,
+    .rejected {
+      background: #ffe7df;
+      color: #992f15;
+    }
+    .withheld {
+      background: #edf1f6;
+      color: #405266;
+    }
+    .muted {
+      font-size: 14px;
+      color: #556b75;
+      margin-top: 8px;
+    }
+    article {
+      min-width: 0;
+    }
+    #choices button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      gap: 10px;
+      width: 100%;
+      margin-top: 12px;
+      padding: 14px;
+    }
+    #choices [aria-pressed="true"] {
+      background: #eaf8f3;
+      border-color: #157862;
+      box-shadow: inset 3px 0 #157862;
+    }
+    .check {
+      background: #edf4f5;
+      padding: 14px;
+      margin-top: 15px;
+      border-radius: 6px;
+    }
+    .check b {
+      display: block;
+      margin-bottom: 4px;
+    }
+    dl {
+      margin: 0;
+    }
+    dt {
+      font-weight: bold;
+      margin: 15px 0 4px;
+    }
+    dd {
+      margin: 0;
+      color: #385460;
+    }
+    textarea {
+      width: 100%;
+      resize: vertical;
+      min-height: 96px;
+      margin: 6px 0 12px;
+    }
+    #approve {
+      background: #096958;
+      color: white;
+      border-color: #096958;
+    }
+    #reject {
+      color: #a13722;
+    }
+    form {
+      margin-top: 14px;
+    }
+    details {
+      border-top: 1px solid #dae3e4;
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    pre {
+      white-space: pre-wrap;
+      font:
+        13px/1.5 Consolas,
+        monospace;
+    }
+    #notice {
+      color: #9d301a;
+    }
+    #history p {
+      margin-top: 10px;
+      border-top: 1px solid #dae3e4;
+      padding-top: 10px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 780px) {
+      .grid {
+        display: block;
+      }
+      main {
+        padding: 0 12px;
+        margin: 16px auto;
+      }
+      section {
+        padding: 16px;
+      }
+      header small {
+        display: none;
+      }
+    }
+  </style>
+  <header>
+    <div class="flex">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path
+          d="M2 6h16l9 9M2 15h13l11 11M2 24h10"
+          stroke="#6ce2bd"
+          fill="none"
+          stroke-width="4"
+        /></svg
+      ><strong>LogForensics</strong><span>Review desk</span>
+    </div>
+    <small>Advisory only / Local session</small>
+  </header>
+  <main>
+    <div class="row">
+      <div class="flex">
+        <label for="case">Incident</label
+        ><select id="case"></select
+        ><span id="version"></span>
+      </div>
+      <div class="flex">
+        <a id="replay" target="_blank" rel="noopener">Replay investigation ↗</a
+        ><button id="export">Export JSON ↓</button>
+      </div>
+    </div>
+    <p role="alert" id="notice"></p>
+    <div id="content" hidden>
+      <section class="finding">
+        <div class="row">
+          <h1 id="title"></h1>
+          <span id="status"></span>
+        </div>
+        <p id="cause"></p>
+        <div class="muted" id="context"></div>
+      </section>
+      <div class="grid">
+        <article>
+          <section id="advice">
+            <div class="row">
+              <h2>Compare recommendations</h2>
+              <small>Risk level</small>
+            </div>
+            <div id="choices"></div>
+            <div id="check" class="check"></div>
+            <dl id="fields"></dl>
+          </section>
+          <section>
+            <h2>Supporting evidence</h2>
+            <div id="evidence"></div>
+          </section>
+        </article>
+        <article>
+          <section>
+            <h2>Engineer decision</h2>
+            <p class="muted">
+              Approval records your selection locally. It cannot deploy a
+              change.
+            </p>
+            <p id="response" class="check"></p>
+            <div id="next"></div>
+            <form id="form">
+              <label for="comment">Review notes</label
+              ><textarea
+                maxlength="1000"
+                id="comment"
+                placeholder="Required for revision. Ask about dependencies or rollback."
+              ></textarea>
+              <div class="flex">
+                <button id="approve" value="approve">Approve</button
+                ><button value="reject" id="reject">Reject</button
+                ><button value="revise" id="revise">Request revision</button>
+              </div>
+            </form>
+          </section>
+          <section>
+            <h2>Decision history</h2>
+            <div id="history"></div>
+          </section>
+        </article>
+      </div>
+    </div>
+  </main>
+  <script nonce="__TOKEN__">
+    const $ = (id) => document.getElementById(id),
+      put = (id, value) => ($(id).textContent = value),
+      add = (parent, tag, text) => {
+        let n = document.createElement(tag);
+        n.textContent = text;
+        parent.append(n);
+        return n;
+      };
+    let p,
+      index = 0;
+    for (let key of __CASES__) {
+      let o = add(
+        $("case"),
+        "option",
+        key === "demo" ? "Demo · Schema drift" : "Case " + key,
+      );
+      o.value = key;
+    }
+    function choose(i) {
+      index = i;
+      let option = p.options[i];
+      put("choices", "");
+      put("fields", "");
+      p.options.forEach((o, j) => {
+        let b = add($("choices"), "button", j + 1 + ". " + o.title);
+        b.setAttribute("aria-pressed", j === i);
+        b.onclick = () => choose(j);
+        add(b, "span", o.risk).className = "pill " + o.risk;
+      });
+      if (!option) return;
+      put("check", "");
+      add(
+        $("check"),
+        "b",
+        option.verification === "predicted"
+          ? "Offline prediction"
+          : "Unverified proposal",
+      );
+      add($("check"), "p", option.prediction);
+      for (let k of ["rationale", "impact", "validation", "rollback"]) {
+        add($("fields"), "dt", k[0].toUpperCase() + k.slice(1));
+        add($("fields"), "dd", option[k]);
+      }
+      put("approve", "Approve #" + (i + 1));
+    }
+    function render() {
+      const r = p.report;
+      $("replay").href = "/replay/" + p.case + "/" + p.version;
+      put(
+        "title",
+        r.signal.service
+          .replaceAll("_", " ")
+          .replace(/^./, (c) => c.toUpperCase()),
+      );
+      put("cause", r.cause || "No verified cause. No remediation offered.");
+      put("version", "Revision " + p.version);
+      put("status", p.status === "pending" ? "Awaiting approval" : p.status);
+      $("status").className = "pill " + p.status;
+      put(
+        "context",
+        r.incident.domain +
+          " · " +
+          r.confidence +
+          " confidence · " +
+          r.model +
+          " · " +
+          r.signal.run_id,
+      );
+      $("form").hidden = p.status !== "pending";
+      $("advice").hidden = !p.options.length;
+      choose(p.status === "approved" ? p.history.at(-1).option - 1 : 0);
+      $("response").hidden = !p.response;
+      put("response", p.response);
+      put("next", "");
+      for (let n of p.next_checks)
+        add($("next"), "p", "Review needed · " + n).className = "muted";
+      put("evidence", "");
+      for (let e of r.timeline) {
+        let t = add($("evidence"), "details", "");
+        add(
+          t,
+          "summary",
+          e.id + "  " + e.source + " · " + e.timestamp.slice(11, 19) + " UTC",
+        );
+        add(t, "pre", JSON.stringify(e.record, null, 2));
+      }
+      put("history", p.history.length ? "" : "No decisions recorded.");
+      for (let h of p.history) {
+        let line = add($("history"), "p", "");
+        add(
+          line,
+          "b",
+          "v" + h.version + " · " + h.action + " · option " + h.option,
+        );
+        add(
+          line,
+          "div",
+          h.recorded_at.slice(0, 19).replace("T", " ") + " UTC",
+        ).className = "muted";
+        add(line, "div", h.comment);
+      }
+      $("comment").value = "";
+      $("content").hidden = false;
+    }
+    async function load(choice) {
+      put("notice", "");
+      $("case").disabled = true;
+      $("export").disabled = true;
+      for (let b of document.querySelectorAll("form button")) b.disabled = true;
+      try {
+        let r = await fetch(
+          "/api/" + $("case").value,
+          choice
+            ? {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-Review": "__TOKEN__",
+                },
+                body: JSON.stringify(choice),
+              }
+            : {},
+        );
+        if (!r.ok)
+          throw Error(
+            "Review unavailable or outdated. Reload before making another decision.",
+          );
+        p = await r.json();
+        render();
+      } catch (e) {
+        put("notice", e.message);
+        $("content").hidden = true;
+        p = null;
+      } finally {
+        $("case").disabled = false;
+        $("export").disabled = !p;
+        for (let b of document.querySelectorAll("form button"))
+          b.disabled = false;
+      }
+    }
+    $("case").onchange = () => load();
+    $("form").onsubmit = (e) => {
+      e.preventDefault();
+      let action = e.submitter.value,
+        comment = $("comment").value.trim();
+      if (action === "revise" && !comment) {
+        put("notice", "Include a question or requested change.");
+        return;
+      }
+      load({ action, comment, option: index + 1, version: p.version });
+    };
+    $("export").onclick = () => {
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(p, null, 2)], { type: "application/json" }),
+      );
+      a.download = "approval-" + p.case + "-v" + p.version + ".json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    };
+    load();
+  </script>
+</html>

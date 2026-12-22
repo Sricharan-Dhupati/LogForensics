@@ -1,6 +1,45 @@
 # LogForensics
 
-Milestone 3 investigates a local shipment pipeline and synthetic incident snapshots for the IITM FedEx SMART Center hackathon. Python 3.12 and uv are the tested setup.
+Milestone 4 investigates a local shipment pipeline and synthetic incident snapshots for the IITM FedEx SMART Center hackathon. Python 3.12 and uv are the tested setup.
+
+## Milestone 4 · Local review desk
+
+From the repository root use Python 3.12 and uv. The review desk runs on this computer only, for one trusted operator. Keep the server running while reviewing.
+
+```sh
+uv sync --locked
+uv run incident-agent desk
+```
+
+Open http://127.0.0.1:8765/ and choose Demo for a SQLite schema failure. Compare the two proposals, open the investigation replay, and request a revision with "Check downstream impact and rollback". The graph reads the local evidence again, adds the response and pauses on version 2. Choose an option and approve or reject. Either decision ends that thread without applying changes. Case 07 demonstrates withheld recommendations. Stop the server with Ctrl+C.
+
+### CLI equivalent
+
+Use a fresh output root to try this example separately from the browser queue.
+
+```sh
+uv run incident-agent review 02 --root outputs/trial
+uv run incident-agent decide 02 revise --version 1 --comment "Check downstream impact and rollback" --root outputs/trial
+uv run incident-agent decide 02 approve --version 2 --option 1 --root outputs/trial
+uv run incident-agent review 02 --root outputs/trial
+```
+
+For a live investigation set the Gemini environment variables below and use a fresh review root. Do this before opening that case in the desk.
+
+```sh
+uv run incident-agent investigate 02 --live --review-root outputs/live-review
+uv run incident-agent desk --root outputs/live-review
+```
+
+An unsuccessful live plan exits before starting review. The first report is captured from the investigation. Revisions use local rules without sending reviewer text to a provider. Comments trigger impact or rollback summaries by keyword. Other requests require manual interpretation. In the demo the producer recreates disposable SQLite data on each revision.
+
+### Review safety and files
+
+- Each root has a SQLite LangGraph checkpoint database and one thread per scenario ID. The local file lock serializes decisions. An approval cannot be replayed. After a restart, resume using the same root and case.
+- Under ROOT/CASE/vN find approval.json, approval.md and replay.html. The latest decision log retains version, selected option, time and masked feedback. Reports and checkpoints are local sensitive data. Use synthetic fixtures and trusted reviewers only. The desk has no remote authentication or authorization.
+- Recommendations are deterministic domain playbooks linked to verified observations. Risk is heuristic. Access and routing changes, and untested options with several downstream services, are high risk. Remaining options are medium risk. The destructive phrase filter is defense in depth. No execution tools exist.
+- Offline predictions check projected column names or observed values against previous limits. They do not establish semantic equivalence, safe deployment, current infrastructure health or future capacity. Unsupported checks are marked unverified.
+- A false alarm or weak diagnosis has no approval action. Approving a proposal only records a local decision.
 
 ## Open the investigation dashboard
 
@@ -56,4 +95,4 @@ SQL planning sends tool names, failure category and comparison flags. Snapshot p
 
 ## Scope
 
-SQL checks cover simple single-table queries. The snapshot connector expects the documented format. Tests use real SQLite and simulated Gemini responses. No GCP, write tools, remediation or approval workflow are included. See PROJECT_STATUS.md for remaining work.
+SQL checks cover simple single-table queries. The snapshot connector expects the documented format. Tests use real SQLite and simulated Gemini responses. No GCP access, operational write tools or automated remediation are included. See PROJECT_STATUS.md for remaining work.
