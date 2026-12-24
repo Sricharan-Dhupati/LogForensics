@@ -1,4 +1,4 @@
-# incident-agent
+# LogForencis
 
 Incident Intelligence Agentic Framework — an agent that takes one abnormal signal, works out what went wrong, where, why and what should change, then packages the answer for human approval.
 
