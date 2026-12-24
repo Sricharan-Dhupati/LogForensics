@@ -1,4 +1,4 @@
-# LogForensics
+# LogForencis
 
 **Read-only incident investigation for data pipelines · Milestones 1–3**
 
