@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"
+  />
+  <title>LogForensics · Investigation desk</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        15px/1.5 "Segoe UI",
+        Arial,
+        sans-serif;
+      color: #142c36;
+      background: #f2f5f5;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button {
+      background: none;
+      border: 0;
+      padding: 0;
+    }
+    button:hover {
+      text-decoration: underline;
+    }
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #199e88;
+      outline-offset: 2px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(24px, 3vw, 37px);
+      letter-spacing: -1.2px;
+      line-height: 1.2;
+    }
+    h2 {
+      font-size: 17px;
+      letter-spacing: -0.3px;
+    }
+    small,
+    .mono,
+    time {
+      font:
+        12px/1.5 Consolas,
+        monospace;
+    }
+    small {
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-weight: bold;
+      color: #526971;
+    }
+    header,
+    .row,
+    nav,
+    .flex {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    header,
+    .row {
+      justify-content: space-between;
+    }
+    header {
+      background: #102b35;
+      color: white;
+      padding: 16px 3%;
+      height: 66px;
+    }
+    header b {
+      font-size: 20px;
+      letter-spacing: -0.6px;
+    }
+    header span {
+      color: #b6d1d5;
+      font-size: 13px;
+    }
+    header time {
+      color: #8dead0;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      min-height: calc(100vh - 66px);
+      max-width: 1700px;
+      margin: auto;
+    }
+    aside {
+      background: #fff;
+      border-right: 1px solid #d5e0e0;
+      padding: 24px 14px;
+    }
+    aside .row {
+      padding: 0 8px;
+    }
+    input[type="search"],
+    select {
+      width: 100%;
+      padding: 9px;
+      background: #f2f6f6;
+      border: 1px solid #d5dfde;
+      border-radius: 6px;
+      margin: 15px 0 4px;
+    }
+    select {
+      margin: 2px 0 14px;
+      font-size: 14px;
+    }
+    #cases button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 12px 9px;
+      border-radius: 7px;
+      border-left: 3px solid transparent;
+      margin-bottom: 3px;
+    }
+    #cases button:hover {
+      background: #f1f6f6;
+    }
+    #cases [aria-current="true"] {
+      background: #e0f4ef;
+      border-color: #067c69;
+    }
+    #cases b {
+      display: block;
+      font-size: 14px;
+    }
+    #cases time {
+      color: #536872;
+    }
+    article {
+      padding: 30px 3.5%;
+      min-width: 0;
+    }
+    article > * {
+      margin-bottom: 18px;
+    }
+    .pill {
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 650;
+      border-radius: 5px;
+      background: #daf1e8;
+      color: #00634f;
+    }
+    .danger {
+      background: #ffe7df;
+      color: #a13316;
+    }
+    .warn {
+      background: #fff1d3;
+      color: #895800;
+    }
+    .box {
+      background: white;
+      border: 1px solid #d5e0e0;
+      border-radius: 10px;
+      padding: 20px;
+      min-width: 0;
+    }
+    #intro {
+      border-left: 4px solid #118a79;
+    }
+    #intro p {
+      font-size: 17px;
+      margin: 9px 0;
+      max-width: 80ch;
+    }
+    #intro button {
+      font:
+        13px Consolas,
+        monospace;
+      background: #edf3f4;
+      padding: 4px 9px;
+      margin: 3px;
+      border-radius: 4px;
+    }
+    .muted {
+      color: #506771;
+      font-size: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr);
+      gap: 16px;
+    }
+    .switch {
+      background: #eaf0ef;
+      padding: 3px;
+      border-radius: 6px;
+      display: flex;
+    }
+    .switch button {
+      font-size: 13px;
+      padding: 5px 11px;
+    }
+    .switch [aria-pressed="true"] {
+      background: white;
+      border-radius: 4px;
+      box-shadow: 0 1px 2px #183f4720;
+      color: #006952;
+      font-weight: 600;
+    }
+    #graph {
+      background: radial-gradient(#cad9d9 0.8px, transparent 1px) 0 0/14px 14px;
+      margin: 12px 0;
+      border-radius: 6px;
+      overflow: auto;
+    }
+    svg {
+      display: block;
+      min-width: 340px;
+      width: 100%;
+    }
+    #graph g {
+      cursor: pointer;
+    }
+    #graph g:hover rect {
+      stroke-width: 3;
+    }
+    #step {
+      flex: 1;
+      min-width: 50px;
+      accent-color: #097863;
+    }
+    #play {
+      background: #096958;
+      border-radius: 6px;
+      color: white;
+      padding: 7px 14px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    #timeline {
+      max-height: 260px;
+      overflow: auto;
+      margin-top: 12px;
+    }
+    #timeline button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      width: 100%;
+      padding: 9px;
+      border-bottom: 1px solid #e3eaea;
+      font-size: 14px;
+    }
+    #timeline button[aria-current="true"] {
+      background: #e1f3ed;
+      color: #005b50;
+    }
+    nav {
+      border-bottom: 1px solid #dce5e5;
+      gap: 22px;
+      overflow: auto;
+    }
+    nav button {
+      white-space: nowrap;
+      padding-bottom: 12px;
+      color: #49626d;
+      font-weight: 600;
+      font-size: 14px;
+      border-bottom: 3px solid transparent;
+    }
+    nav [aria-pressed="true"] {
+      border-color: #007965;
+      color: #007965;
+    }
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #f2f6f6;
+      padding: 14px;
+      border-radius: 6px;
+      font:
+        13px/1.6 Consolas,
+        monospace;
+    }
+    #body p {
+      margin-top: 12px;
+    }
+    #body {
+      overflow-wrap: anywhere;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      color: #526971;
+      font-size: 13px;
+    }
+    .stats b {
+      color: #163543;
+    }
+    #why {
+      min-height: 40px;
+    }
+    #node {
+      font-size: 13px;
+      color: #146456;
+    }
+    #download {
+      border: 1px solid #a3b8bb;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+    article .row {
+      flex-wrap: wrap;
+    }
+    @media (max-width: 1100px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      #timeline {
+        max-height: 190px;
+      }
+    }
+    @media (max-width: 760px) {
+      main {
+        display: block;
+      }
+      aside {
+        padding: 14px;
+      }
+      #cases {
+        display: flex;
+        overflow-x: auto;
+      }
+      #cases button {
+        min-width: 185px;
+      }
+      header span {
+        display: none;
+      }
+      article {
+        padding: 18px 12px;
+      }
+      .box {
+        padding: 14px;
+      }
+      input[type="search"],
+      select {
+        width: 48%;
+        margin: 9px 1%;
+      }
+      header time {
+        letter-spacing: 0;
+        font-size: 10px;
+      }
+      #graph svg {
+        min-width: 0;
+      }
+      nav {
+        gap: 15px;
+      }
+      h1 {
+        overflow-wrap: anywhere;
+      }
+    }
+  </style>
+  <header>
+    <div class="flex">
+      <svg
+        style="width: 32px; min-width: 32px"
+        viewBox="0 0 32 32"
+        aria-hidden="true"
+      >
+        <path
+          d="M2 6h16l9 9M2 15h13l11 11M2 24h10"
+          stroke="#6ce2bd"
+          fill="none"
+          stroke-width="4"
+        /></svg
+      ><b>LogForensics</b><span>Investigation desk</span>
+    </div>
+    <time>READ-ONLY / REPLAY</time>
+  </header>
+  <main>
+    <aside>
+      <div class="row">
+        <h2>Incidents</h2>
+        <small id="count"></small>
+      </div>
+      <input
+        type="search"
+        id="search"
+        placeholder="Search cases"
+        aria-label="Search incidents"
+      /><select id="filter" aria-label="Incident status">
+        <option value="">All outcomes</option>
+        <option value="confirmed">Confirmed</option>
+        <option value="unknown">Cause withheld</option>
+        <option value="false_alarm">False alarm</option>
+      </select>
+      <div id="cases"></div>
+    </aside>
+    <article>
+      <div class="row">
+        <div>
+          <small id="eyebrow"></small>
+          <h1 id="title"></h1>
+        </div>
+        <button id="download">Export JSON ↓</button>
+      </div>
+      <div class="stats" id="stats"></div>
+      <section class="box" id="intro">
+        <div class="row">
+          <small>Investigation finding</small
+          ><span id="status" class="pill"></span>
+        </div>
+        <p id="finding"></p>
+        <div id="why"></div>
+      </section>
+      <div class="grid">
+        <section class="box">
+          <div class="row">
+            <h2>Dependency path</h2>
+            <div class="switch">
+              <button id="before">Before</button
+              ><button id="after">At incident</button>
+            </div>
+          </div>
+          <div id="graph"></div>
+          <div id="node"></div>
+          <p id="change" class="muted"></p>
+        </section>
+        <section class="box">
+          <div class="row">
+            <h2>Event timeline</h2>
+            <small>UTC</small>
+          </div>
+          <div id="timeline"></div>
+          <div class="flex" style="margin-top: 14px">
+            <button id="play">▶ Replay</button
+            ><input
+              type="range"
+              min="0"
+              id="step"
+              aria-label="Event index"
+            /><time id="position"></time>
+          </div>
+        </section>
+      </div>
+      <section class="box">
+        <nav id="tabs"></nav>
+        <div id="body"></div>
+      </section>
+      <p class="muted">
+        Recorded investigations using synthetic inputs. Times are UTC. The
+        finding reflects the full investigation. Replay changes the selected
+        event and available topology.
+      </p>
+    </article>
+  </main>
+  <script type="application/json" id="data">
+    __DATA__
+  </script>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      reports = JSON.parse($("data").textContent),
+      ids = Object.keys(reports).sort(),
+      labels = ["Evidence", "Checks", "Hypotheses", "Runbooks", "Tool trace"];
+    let id = ids.includes("10") ? "10" : ids[0],
+      idx = 0,
+      tab = 0,
+      past = false,
+      timer;
+    const d = () => reports[id],
+      text = (el, v) => ($(el).textContent = v),
+      pretty = (v) => String(v).replaceAll("_", " "),
+      titleCase = (v) => pretty(v).replace(/^./, (x) => x.toUpperCase()),
+      ts = (e) => e.timestamp.slice(11, 19);
+    function add(parent, tag, value, click) {
+      const n = document.createElement(tag);
+      n.textContent = value;
+      $(parent).append(n);
+      if (click) n.onclick = click;
+      return n;
+    }
+    function list() {
+      text("cases", "");
+      let count = 0;
+      for (const key of ids) {
+        let r = reports[key],
+          i = r.incident;
+        if (
+          ![i.status, i.domain, ""].includes($("filter").value) ||
+          ![key, r.signal.service, i.domain, r.cause, r.signal.run_id]
+            .join(" ")
+            .toLowerCase()
+            .includes($("search").value.toLowerCase())
+        )
+          continue;
+        let b = add("cases", "button", "", () => select(key));
+        b.setAttribute("aria-current", id === key);
+        let t = document.createElement("time");
+        t.textContent = "#" + key + " · " + pretty(i.status);
+        let a = document.createElement("b");
+        a.textContent = titleCase(
+          i.domain === "none"
+            ? "Healthy run"
+            : i.domain === "unknown"
+              ? "Cause withheld"
+              : i.domain,
+        );
+        b.append(t, a);
+        count++;
+      }
+      text("count", count + " / " + ids.length);
+      if (!count) text("cases", "No matching cases.");
+    }
+    function stop() {
+      clearInterval(timer);
+      timer = null;
+      text("play", "▶ Replay");
+    }
+    function select(key) {
+      stop();
+      id = key;
+      list();
+      let r = d(),
+        i = r.incident;
+      idx = Math.max(0, r.timeline.length - 1);
+      tab = 0;
+      past = false;
+      text(
+        "eyebrow",
+        "#" +
+          id +
+          " / " +
+          r.signal.run_id +
+          " / " +
+          r.signal.observed_at.slice(0, 10),
+      );
+      text("title", titleCase(r.signal.service));
+      text("status", titleCase(i.status) + " · " + i.severity + " severity");
+      $("status").className =
+        "pill " +
+        (i.domain === "unknown"
+          ? "warn"
+          : i.status === "confirmed"
+            ? "danger"
+            : "");
+      text("stats", "");
+      for (const [k, v] of Object.entries({
+        Planner:
+          r.model +
+          (r.trace.some((t) => t.includes("fallback")) ? " (fallback)" : ""),
+        Confidence: r.confidence,
+        Reads: r.usage.calls,
+        Tokens: r.usage.tokens ?? "unknown",
+        Downstream: r.affected.length,
+      }))
+        add("stats", "span", k + "  " + v);
+      text(
+        "finding",
+        r.cause ||
+          r.missing.join(" · ") ||
+          "The observed run completed successfully.",
+      );
+      text("why", "");
+      if (r.cause && r.chain.length && r.chain[0] !== r.cause)
+        add("why", "p", r.chain[0]).className = "muted";
+      if (r.cause && r.missing.length)
+        add("why", "p", "Still needed · " + r.missing.join(" · ")).className =
+          "muted";
+      for (let ref of r.citations)
+        add("why", "button", ref, () =>
+          seek(r.timeline.findIndex((e) => e.id === ref)),
+        );
+      $("step").max = idx;
+      render();
+    }
+    function seek(k) {
+      idx = Math.max(0, k);
+      tab = 0;
+      let event = d().timeline[idx],
+        change = d().timeline.find(
+          (e) => e.source === "deployment" && e.record.after,
+        );
+      past = Boolean(change && event.timestamp < change.timestamp);
+      render();
+    }
+    function render() {
+      const r = d();
+      text("timeline", "");
+      r.timeline.forEach((e, k) => {
+        let b = add("timeline", "button", "", () => {
+          stop();
+          seek(k);
+        });
+        b.setAttribute("aria-current", k === idx);
+        let t = document.createElement("time");
+        t.textContent = ts(e) + " " + e.id;
+        b.append(t, titleCase(e.source));
+      });
+      $("step").value = idx;
+      text(
+        "position",
+        r.timeline.length ? idx + 1 + "/" + r.timeline.length : "0/0",
+      );
+      const sel = $("timeline").querySelector("[aria-current=true]");
+      if (sel)
+        $("timeline").scrollTop =
+          sel.offsetTop - $("timeline").firstChild.offsetTop - 60;
+      plot();
+      details();
+    }
+    function details() {
+      let r = d(),
+        e = r.timeline[idx];
+      text("tabs", "");
+      labels.forEach((l, k) =>
+        add("tabs", "button", l, () => {
+          tab = k;
+          details();
+        }).setAttribute("aria-pressed", tab === k),
+      );
+      text("body", "");
+      if (tab === 0 && e) {
+        add(
+          "body",
+          "p",
+          e.id + " · " + titleCase(e.source) + " · " + ts(e) + " UTC",
+        );
+        add("body", "pre", JSON.stringify(e.record, null, 2));
+      }
+      if (tab === 1) {
+        for (const [k, v] of Object.entries(r.checks))
+          add(
+            "body",
+            "p",
+            titleCase(k) +
+              "  ·  " +
+              (Array.isArray(v) ? v.join(", ") || "None" : v),
+          );
+        for (const m of r.missing) add("body", "p", "Missing · " + m);
+      }
+      if (tab === 2)
+        for (const h of r.hypotheses)
+          add(
+            "body",
+            "p",
+            titleCase(h.assessment) +
+              " · " +
+              h.explanation +
+              " " +
+              h.citations.join(" "),
+          );
+      if (tab === 3) {
+        add(
+          "body",
+          "p",
+          "Historical leads only. These do not count as evidence.",
+        );
+        for (const l of r.leads) add("body", "p", l);
+      }
+      if (tab === 4)
+        r.trace.forEach((s, k) => add("body", "p", k + 1 + "  " + s));
+      if (!$("body").children.length)
+        add("body", "p", "No records for this view.");
+    }
+    function plot() {
+      let r = d(),
+        dep = r.timeline.find((e) => e.source === "dependencies")?.record,
+        has = Array.isArray(dep?.before),
+        svc = r.signal.service;
+      past = past && has;
+      $("before").disabled = !has;
+      $("before").hidden = !has;
+      $("before").setAttribute("aria-pressed", past);
+      $("after").setAttribute("aria-pressed", !past);
+      let edges = (past ? dep.before : dep?.edges) || [],
+        nodes = [...new Set(edges.flat().concat(svc))],
+        w = 530,
+        h = Math.max(165, nodes.length * 48 + 20);
+      text("graph", "");
+      text("node", "Select a service to inspect its connections.");
+      function svg(parent, tag, attrs, label) {
+        let s = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (let k in attrs) s.setAttribute(k, attrs[k]);
+        if (label) s.textContent = label;
+        parent.append(s);
+        return s;
+      }
+      let root = svg($("graph"), "svg", {
+          viewBox: "0 0 " + w + " " + h,
+          role: "group",
+          "aria-label": "Dependency relationships",
+        }),
+        xy = nodes.map((n, i) => [15 + Math.min(i, 2) * 151, 12 + i * 48]);
+      for (let [a, b] of edges) {
+        let [x, y] = xy[nodes.indexOf(a)],
+          [u, v] = xy[nodes.indexOf(b)];
+        svg(root, "path", {
+          d:
+            "M" +
+            (x + 85) +
+            " " +
+            (y + 32) +
+            " V" +
+            (v - 8) +
+            " H" +
+            (u + 85) +
+            " V" +
+            v,
+          stroke: "#62848c",
+          fill: "none",
+          "stroke-width": 2,
+        });
+        svg(root, "path", {
+          d: "M" + (u + 80) + " " + (v - 5) + "h10l-5 6z",
+          fill: "#62848c",
+        });
+      }
+      nodes.forEach((n, i) => {
+        let [x, y] = xy[i],
+          focus = n === svc,
+          g = svg(root, "g", { tabindex: 0, role: "button", "aria-label": n });
+        svg(g, "rect", {
+          x,
+          y,
+          width: 170,
+          height: 32,
+          rx: 6,
+          fill: focus ? "#123a45" : "#fff",
+          stroke: focus ? "#123a45" : "#7e9a9e",
+        });
+        svg(
+          g,
+          "text",
+          {
+            x: x + 85,
+            y: y + 21,
+            "text-anchor": "middle",
+            fill: focus ? "white" : "#183741",
+            "font-size": 14,
+          },
+          n.length > 22 ? n.slice(0, 20) + "…" : n,
+        );
+        g.onclick = () =>
+          text(
+            "node",
+            n +
+              " → " +
+              (edges
+                .filter((e) => e[0] === n)
+                .map((e) => e[1])
+                .join(", ") || "No recorded downstream services"),
+          );
+        g.onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") g.onclick();
+        };
+      });
+      let c = r.checks;
+      text(
+        "change",
+        has
+          ? (past ? "Previous topology" : "Topology at alert") +
+              " · " +
+              edges.length +
+              " connections"
+          : c.previous_limit !== undefined && c.previous_limit !== c.limit
+            ? "Limit changed from " +
+              c.previous_limit +
+              " to " +
+              c.limit +
+              ". Observed " +
+              c.value +
+              "."
+            : edges.length
+              ? "Recorded topology · " + edges.length + " connections"
+              : "No dependency evidence retrieved.",
+      );
+    }
+    $("before").onclick = () => {
+      past = true;
+      plot();
+    };
+    $("after").onclick = () => {
+      past = false;
+      plot();
+    };
+    $("step").oninput = (e) => {
+      stop();
+      seek(+e.target.value);
+    };
+    $("play").onclick = () => {
+      if (timer) return stop();
+      if (!d().timeline.length) return;
+      seek(0);
+      text("play", "Pause");
+      timer = setInterval(
+        () => (idx + 1 < d().timeline.length ? seek(idx + 1) : stop()),
+        1250,
+      );
+    };
+    $("search").oninput = list;
+    $("filter").onchange = list;
+    $("download").onclick = () => {
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(d(), null, 2)], { type: "application/json" }),
+      );
+      a.download = "incident-" + id + ".json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    select(id);
+  </script>
+</html>

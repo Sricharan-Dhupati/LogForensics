@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "langgraph",
+    "sqlglot",
     "google-genai",
     "pydantic",
     "pydantic-settings",
@@ -23,7 +24,7 @@ dependencies = [
 ]
 
 [project.scripts]
-incident-agent = "incident_agent:main"
+incident-agent = "incident_agent.app.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
@@ -45,11 +46,12 @@ markers = [
     "live: tests that call a real LLM (run on request only)",
 ]
 testpaths = ["tests"]
+pythonpath = ["."]
 filterwarnings = ["ignore::DeprecationWarning"]
 addopts = ["-m", "not live"]
 
-[tool.uv]
-dev-dependencies = [
+[dependency-groups]
+dev = [
     "pytest",
     "ruff",
 ]

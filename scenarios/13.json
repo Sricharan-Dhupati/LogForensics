@@ -1,0 +1,68 @@
+{
+  "signal": {
+    "service": "route_api",
+    "run_id": "edge-13",
+    "observed_at": "2026-12-21T10:06:00Z"
+  },
+  "events": [
+    {
+      "type": "baseline",
+      "target": "west",
+      "status": 200,
+      "service": "route_api",
+      "ts": "2026-12-21T10:00:00Z"
+    },
+    {
+      "type": "gateway",
+      "target": "east",
+      "status": 429,
+      "trace": "req12",
+      "service": "route_api",
+      "ts": "2026-12-21T10:04:00Z"
+    },
+    {
+      "type": "route",
+      "before": "west",
+      "after": "east",
+      "service": "route_api",
+      "ts": "2026-12-21T10:02:00Z"
+    },
+    {
+      "type": "topology",
+      "edges": [
+        [
+          "east",
+          "route_api"
+        ],
+        [
+          "route_api",
+          "route_cache"
+        ],
+        [
+          "route_cache",
+          "eta_board"
+        ]
+      ],
+      "before": [
+        [
+          "west",
+          "route_api"
+        ],
+        [
+          "route_api",
+          "route_cache"
+        ]
+      ],
+      "service": "route_api",
+      "ts": "2026-12-21T10:03:00Z"
+    },
+    {
+      "type": "request",
+      "status": 429,
+      "target": "east",
+      "trace": "req12",
+      "service": "route_api",
+      "ts": "2026-12-21T10:05:00Z"
+    }
+  ]
+}
