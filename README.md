@@ -6,7 +6,6 @@ Incident Intelligence Agentic Framework — an agent that takes one abnormal sig
 
 ## Status
 
-**Phase 1 (Scaffold and configuration) — implemented.** Project skeleton installs and passes `make test`, `make lint`, `make format`.
 
 ## Stack
 
@@ -33,8 +32,3 @@ Requires `uv`. If `make` is unavailable, run `uv sync` directly.
 | `make lint` | Run ruff check |
 | `make format` | Check formatting with ruff |
 
-## Current status
-
-This is the Phase 1 scaffold only: project layout, configuration, and a smoke test. No investigation, LLM, connector or mock logic exists yet — those belong to later phases (Phase 2: domain models and connector interface, per `ROADMAP.md`).
-
-The Gemini API key is not configured; set `GEMINI_API_KEY` in a local `.env` (copy `.env.example`) when you're ready for live LLM calls. Mock mode runs without a key.
