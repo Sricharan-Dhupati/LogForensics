@@ -1,6 +1,12 @@
 # LogForensics
 
-Milestone 4 investigates a local shipment pipeline and synthetic incident snapshots for the IITM FedEx SMART Center hackathon. Python 3.12 and uv are the tested setup.
+LogForensics investigates a local shipment pipeline and synthetic incident snapshots for the IITM FedEx SMART Center hackathon. Python 3.12 and uv are the tested setup.
+
+## Milestone 5 · Incident workspace
+
+Start the local desk below. The incident picker shows the last saved decision and revision for each case. Counts cover saved reviews only. Opening the desk loads Demo. Select another incident to investigate it or resume its review. Reload to see changes made from the CLI.
+
+Select a recommendation and click an evidence ID to open its source record. Expand **Investigation trace** to inspect the recorded steps in order. The trace is a replay of a completed investigation. Use case 07 to see how missing support prevents approval.
 
 ## Milestone 4 · Local review desk
 
@@ -156,4 +162,3 @@ The investigator has no operational write tools. The simulator writes only to it
 - **Cause withheld** — Check missing evidence, timestamps, conflicting observations and read limits. An unresolved cause can be the expected result.
 
 The [architecture guide](docs/architecture.md) explains how to add a fixture. [PROJECT_STATUS.md](PROJECT_STATUS.md) records the tested milestone. [ROADMAP.md](ROADMAP.md) is the original planning document, including work outside this branch.
-

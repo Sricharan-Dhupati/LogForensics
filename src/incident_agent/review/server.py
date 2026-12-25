@@ -6,7 +6,7 @@ import secrets
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from incident_agent.review.workflow import Decision, review
+from incident_agent.review.workflow import Decision, review, saved_reviews
 
 
 def create_server(root, port):
@@ -36,7 +36,9 @@ def create_server(root, port):
             if not write and self.path == "/":
                 return self.send(
                     200,
-                    page.replace("__TOKEN__", server.token).replace("__CASES__", json.dumps(cases)),
+                    page.replace("__TOKEN__", server.token)
+                    .replace("__CASES__", json.dumps(cases))
+                    .replace("__SAVED__", json.dumps(saved_reviews(root, cases))),
                     "text/html",
                 )
             replay = re.fullmatch("/replay/(demo|[0-9]+)/([1-9][0-9]*)", self.path)

@@ -198,6 +198,25 @@ def write_package(p, root):
         temp.replace(path)
 
 
+def saved_reviews(root, cases):
+    """Read only the status and version of existing threads for the case picker."""
+    root = Path(root)
+    db = root / "gate.sqlite"
+    if not db.is_file():
+        return {}
+    result = {}
+    with (
+        FileLock(str(root / "gate.lock"), timeout=15),
+        SqliteSaver.from_conn_string(str(db)) as saver,
+    ):
+        graph = build(saver)
+        for case in cases:
+            state = graph.get_state({"configurable": {"thread_id": "incident-" + case}})
+            if package := state.values.get("package"):
+                result[case] = {key: package[key] for key in ("status", "version")}
+    return result
+
+
 def review(case, root, decision=None, initial=None):
     if not re.fullmatch("demo|[0-9]{2,6}", case):
         raise ValueError("Unknown incident ID")

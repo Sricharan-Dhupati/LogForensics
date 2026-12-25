@@ -196,3 +196,21 @@ def test_duplicate_initial(tmp_path):
     p = review("02", tmp_path)
     with pytest.raises(ValueError):
         review("02", tmp_path, initial=p.report)
+
+
+def test_queue_does_not_start_other_incidents(tmp_path):
+    from incident_agent.review.workflow import Decision, review, saved_reviews
+
+    cases = ["02", "07", "10"]
+    assert saved_reviews(tmp_path, cases) == {}
+    assert not (tmp_path / "gate.sqlite").exists()
+    review("02", tmp_path)
+    review("07", tmp_path)
+    review("02", tmp_path, Decision(action="revise", version=1, comment="Check impact"))
+    assert saved_reviews(tmp_path, cases) == {
+        "02": {"status": "pending", "version": 2},
+        "07": {"status": "withheld", "version": 1},
+    }
+    review("02", tmp_path, Decision(action="reject", version=2))
+    assert saved_reviews(tmp_path, cases)["02"]["status"] == "rejected"
+    assert not (tmp_path / "10").exists()

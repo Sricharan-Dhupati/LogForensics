@@ -1,3 +1,7 @@
+# Milestone 5 · Incident workspace in progress
+
+Phase 14 uses the existing local HTML review desk and shared workflow. Saved review statuses, proposal citations and an ordered trace are available. Live stage streaming remains outside this first increment.
+
 # Milestone 4 · Local human review
 
 Phases 12 and 13 now include evidence-linked advisory options, risk, impact, offline compatibility predictions, validation and rollback, versioned JSON/Markdown packages, investigation replay and a persistent human gate. Use the README for CLI and local desk commands. No operational execution or external publication is included.

@@ -251,6 +251,14 @@
         display: none;
       }
     }
+    #queue { margin: 14px 0; color: #40616b; font-size: 14px; }
+    #case { max-width: 100%; }
+    #refs { margin-top: 12px; gap: 6px; }
+    #refs button { padding: 4px 9px; color: #076b59; }
+    #steps { padding-left: 24px; overflow-wrap: anywhere; }
+    #steps li { padding: 4px 0; }
+    #steps li::marker { color: #076b59; font-weight: bold; }
+    #evidence details:focus { outline: 2px solid #076b59; }
   </style>
   <header>
     <div class="flex">
@@ -277,6 +285,7 @@
         ><button id="export">Export JSON ↓</button>
       </div>
     </div>
+    <div id="queue" role="status"></div>
     <p role="alert" id="notice"></p>
     <div id="content" hidden>
       <section class="finding">
@@ -296,6 +305,7 @@
             </div>
             <div id="choices"></div>
             <div id="check" class="check"></div>
+            <div id="refs" class="flex"></div>
             <dl id="fields"></dl>
           </section>
           <section>
@@ -327,6 +337,13 @@
             </form>
           </section>
           <section>
+            <h2>Investigation trace</h2>
+            <details>
+              <summary id="stepCount"></summary>
+              <ol id="steps"></ol>
+            </details>
+          </section>
+          <section>
             <h2>Decision history</h2>
             <div id="history"></div>
           </section>
@@ -345,6 +362,16 @@
       };
     let p,
       index = 0;
+    const saved = __SAVED__;
+    function updateQueue() {
+      const counts = {pending: 0, withheld: 0, approved: 0, rejected: 0};
+      for (const o of $("case").options) {
+        const entry = saved[o.value];
+        o.textContent = o.dataset.label + (entry ? " · " + entry.status + " v" + entry.version : " · New");
+        if (entry) counts[entry.status]++;
+      }
+      put("queue", Object.entries(counts).map(([k,v]) => v + " " + k).join("   ·   "));
+    }
     for (let key of __CASES__) {
       let o = add(
         $("case"),
@@ -352,6 +379,7 @@
         key === "demo" ? "Demo · Schema drift" : "Case " + key,
       );
       o.value = key;
+      o.dataset.label = o.textContent;
     }
     function choose(i) {
       index = i;
@@ -364,7 +392,18 @@
         b.onclick = () => choose(j);
         add(b, "span", o.risk).className = "pill " + o.risk;
       });
+      put("refs", "");
       if (!option) return;
+      add($("refs"), "small", "Evidence");
+      for (const id of option.refs) {
+        const button = add($("refs"), "button", id);
+        button.onclick = () => {
+          const record = $("record-" + id);
+          record.open = true;
+          record.focus();
+          record.scrollIntoView({block: "center"});
+        };
+      }
       put("check", "");
       add(
         $("check"),
@@ -411,9 +450,16 @@
       put("next", "");
       for (let n of p.next_checks)
         add($("next"), "p", "Review needed · " + n).className = "muted";
+      saved[p.case] = {status: p.status, version: p.version};
+      updateQueue();
+      put("steps", "");
+      put("stepCount", r.trace.length + " recorded steps");
+      for (const step of r.trace) add($("steps"), "li", step);
       put("evidence", "");
       for (let e of r.timeline) {
         let t = add($("evidence"), "details", "");
+        t.id = "record-" + e.id;
+        t.tabIndex = -1;
         add(
           t,
           "summary",
@@ -495,6 +541,7 @@
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     };
+    updateQueue();
     load();
   </script>
 </html>
