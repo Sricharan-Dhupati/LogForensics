@@ -1,6 +1,8 @@
-# Milestone 5 · Incident workspace in progress
+# Milestone 5 · Incident workspace
 
-Phase 14 uses the existing local HTML review desk and shared workflow. Saved review statuses, proposal citations and an ordered trace are available. Live stage streaming remains outside this first increment.
+The local review desk streams graph events, shows dependency connections and supports separate Gemini and local review queues. The browser uses the same checkpointed workflow as the CLI. No deployment or external remediation is performed.
+
+The provider check encountered a service error followed by access denial. Local fallback was exercised. The successful planner path is covered by a test double. Verify live access again before a demonstration.
 
 # Milestone 4 · Local human review
 

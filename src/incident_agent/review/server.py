@@ -6,12 +6,15 @@ import secrets
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+from incident_agent.config import Settings
 from incident_agent.review.workflow import Decision, review, saved_reviews
 
 
 def create_server(root, port):
     cases = ["demo", *sorted(p.stem for p in Path("scenarios").glob("*.json") if p.stem.isdigit())]
     page = Path(__file__).with_name("desk.html").read_text(encoding="utf-8")
+
+    live_root = Path(root) / "gemini"
 
     class Handler(BaseHTTPRequestHandler):
         def send(self, status, body="", kind="application/json"):
@@ -30,6 +33,43 @@ def create_server(root, port):
             self.end_headers()
             self.wfile.write(data)
 
+        def stream(self, case, folder, choice, live):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+
+            def send_line(**fields):
+                try:
+                    self.wfile.write((json.dumps(fields) + "\n").encode())
+                    self.wfile.flush()
+                except OSError:
+                    # Complete the checkpoint even if a tab closes mid-decision.
+                    pass
+
+            def emit(stage, detail):
+                send_line(stage=stage, detail=detail)
+
+            try:
+                if (
+                    live
+                    and not Settings().GEMINI_API_KEY
+                    and (
+                        (choice and choice.action == "revise")
+                        or case not in saved_reviews(folder, [case])
+                    )
+                ):
+                    return send_line(error="Set GEMINI_API_KEY on the server or use local rules.")
+                result = review(case, folder, choice, live=live, emit=emit)
+            except (ValueError, TypeError):
+                return send_line(error="Review unavailable or outdated. Reload the saved case.")
+            except Exception:
+                return send_line(
+                    error="Investigation interrupted. Reopen the case to check its saved state."
+                )
+            send_line(result=result.model_dump(mode="json"))
+
         def route(self, write=False):
             if "http://" + self.headers.get("Host", "") != server.origin:
                 return self.send(403)
@@ -38,12 +78,18 @@ def create_server(root, port):
                     200,
                     page.replace("__TOKEN__", server.token)
                     .replace("__CASES__", json.dumps(cases))
+                    .replace("__LIVE__", json.dumps(saved_reviews(live_root, cases)))
                     .replace("__SAVED__", json.dumps(saved_reviews(root, cases))),
                     "text/html",
                 )
-            replay = re.fullmatch("/replay/(demo|[0-9]+)/([1-9][0-9]*)", self.path)
+            replay = re.fullmatch("/replay/(demo|[0-9]+)/([1-9][0-9]*)(/gemini)?", self.path)
             if replay and not write and replay[1] in cases:
-                path = Path(root) / replay[1] / ("v" + replay[2]) / "replay.html"
+                path = (
+                    (live_root if replay[3] else Path(root))
+                    / replay[1]
+                    / ("v" + replay[2])
+                    / "replay.html"
+                )
                 if not path.is_file():
                     return self.send(404)
                 return self.send(
@@ -54,6 +100,10 @@ def create_server(root, port):
                     "text/html",
                 )
             matched = re.fullmatch("/api/(demo|[0-9]+)", self.path)
+            stream = (
+                re.fullmatch("/stream/(demo|[0-9]+)/(local|gemini)", self.path) if write else None
+            )
+            matched = stream or matched
             if not matched or matched[1] not in cases:
                 return self.send(404)
             choice = None
@@ -68,7 +118,12 @@ def create_server(root, port):
                     size = int(self.headers.get("Content-Length", "0"))
                     if not 0 < size <= 8192:
                         return self.send(400)
-                    choice = Decision.model_validate_json(self.rfile.read(size))
+                    body = self.rfile.read(size)
+                    if not stream or json.loads(body) != {}:
+                        choice = Decision.model_validate_json(body)
+                    if stream:
+                        live = stream[2] == "gemini"
+                        return self.stream(stream[1], live_root if live else root, choice, live)
                 result = review(matched[1], root, choice)
             except (ValueError, TypeError):
                 return self.send(409)

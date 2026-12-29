@@ -4,9 +4,15 @@ LogForensics investigates a local shipment pipeline and synthetic incident snaps
 
 ## Milestone 5 · Incident workspace
 
-Start the local desk below. The incident picker shows the last saved decision and revision for each case. Counts cover saved reviews only. Opening the desk loads Demo. Select another incident to investigate it or resume its review. Reload to see changes made from the CLI.
+Run `uv sync --locked` and `uv run incident-agent desk`, then open http://127.0.0.1:8765/. For a fresh demo, pass a new directory with `--root outputs/new-demo`.
 
-Select a recommendation and click an evidence ID to open its source record. Expand **Investigation trace** to inspect the recorded steps in order. The trace is a replay of a completed investigation. Use case 07 to see how missing support prevents approval.
+1. **Watch the investigation.** Demo opens locally. The activity panel streams actual graph events and collapses on completion. Expand it to review this request. Opening a saved case resumes its checkpoint. The investigation trace shows the recorded investigation, including on resume.
+2. **Inspect impact.** Select case 10 and click a service in the dependency view to see its suppliers and consumers. Arrows point toward consumers. Amber indicates potential impact. A missing dependency snapshot leaves impact unknown.
+3. **Compare planners.** Run with Gemini explicitly starts a separate review under `<root>/gemini`. Configure the server key as described below. New Gemini investigations and revision requests can incur API usage. Resuming a saved review or recording a final decision does not call the planner. Selecting a different case returns to local mode. Reload to refresh changes from the CLI.
+4. **Check the outcome.** Check tool calls, model calls and token usage. A local fallback label means model planning was incomplete. Inspect activity for the reason. Use a fresh root to retry a saved fallback. The key stays on the server.
+5. **Review the evidence.** Choose a recommendation, open its evidence IDs, request a revision, then approve or reject. Compare case 07, where the desk withholds advice. Export JSON or open the revision-specific replay. Approval records a local decision only.
+
+The desk handles one request at a time. Closing the tab does not cancel a submitted decision. Reopen the same case and planner to check the saved state before retrying.
 
 ## Milestone 4 · Local review desk
 

@@ -57,26 +57,42 @@ class State(TypedDict, total=False):
     initial: dict
 
 
-def read_again(case):
-    settings = Settings(IA_LLM="mock")
+def quiet(stage, detail):
+    pass
+
+
+def read_again(case, live=False, emit=quiet):
+    from incident_agent.core.llm import Gemini
+
+    settings = Settings(IA_LLM="gemini" if live else "mock")
+
+    def run(signal, source):
+        planner = Gemini(settings) if live else None
+        try:
+            return investigate(signal, source, settings, planner, emit=emit)
+        finally:
+            if planner:
+                planner.close()
+
     if case == "demo":
         with TemporaryDirectory() as folder:
             path = Path(folder) / "demo.sqlite"
             signal = simulate(path)
-            return investigate(signal, Local(path), settings)
+            return run(signal, Local(path))
     source = Fixture.load(case)
-    return investigate(source.signal, source, settings)
+    return run(source.signal, source)
 
 
-def prepare(state):
+def prepare(state, live=False, emit=quiet):
     prior = state.get("package")
     case = state["case"]
     previous = Package.model_validate(prior) if prior else None
     report = (
         Diagnosis.model_validate(state["initial"])
         if not previous and state.get("initial")
-        else read_again(case)
+        else read_again(case, live, emit)
     )
+    emit("Review", "Checking proposal eligibility and risk")
     options, checks = recommend(report)
     history = []
     response = ""
@@ -138,9 +154,9 @@ def gate(state):
     return {"package": result.model_dump(mode="json"), "decision": decision.model_dump(mode="json")}
 
 
-def build(saver):
+def build(saver, live=False, emit=quiet):
     graph = StateGraph(State)
-    graph.add_node("recommend", prepare)
+    graph.add_node("recommend", lambda state: prepare(state, live, emit))
     graph.add_node("gate", gate)
     graph.add_edge(START, "recommend")
     graph.add_conditional_edges(
@@ -217,7 +233,7 @@ def saved_reviews(root, cases):
     return result
 
 
-def review(case, root, decision=None, initial=None):
+def review(case, root, decision=None, initial=None, *, live=False, emit=quiet):
     if not re.fullmatch("demo|[0-9]{2,6}", case):
         raise ValueError("Unknown incident ID")
     root = Path(root)
@@ -227,12 +243,13 @@ def review(case, root, decision=None, initial=None):
         FileLock(str(root / "gate.lock"), timeout=15),
         SqliteSaver.from_conn_string(str(root / "gate.sqlite")) as saver,
     ):
-        graph = build(saver)
+        graph = build(saver, live, emit)
         state = graph.get_state(cfg)
         existing = state.values.get("package")
         if initial and existing:
             raise ValueError("Review already exists")
         if decision:
+            emit("Decision", "Validating review version")
             if not existing or state.next != ("gate",) or existing["status"] != "pending":
                 raise ValueError("No pending decision")
             if decision.version != existing["version"] or decision.option > len(
@@ -251,6 +268,8 @@ def review(case, root, decision=None, initial=None):
             graph.invoke(
                 {"case": case, "initial": initial.model_dump(mode="json") if initial else {}}, cfg
             )
+        else:
+            emit("Resume", "Loaded saved review")
         package = Package.model_validate(graph.get_state(cfg).values["package"])
         write_package(package, root)
         return package

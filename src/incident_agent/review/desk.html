@@ -259,6 +259,19 @@
     #steps li { padding: 4px 0; }
     #steps li::marker { color: #076b59; font-weight: bold; }
     #evidence details:focus { outline: 2px solid #076b59; }
+    #activity { border-left: 3px solid #07846c; padding: 10px 16px; margin-bottom: 16px; background: white; }
+    #events { max-height: 180px; overflow: auto; }
+    #events div { padding: 4px 0; border-top: 1px solid #e2ebeb; }
+    #events b { color: #076b59; display: inline-block; min-width: 96px; }
+    #impact { margin-top: 18px; border-top: 1px solid #d5e5e5; padding-top: 12px; }
+    #links { max-height: 240px; overflow: auto; }
+    #links div { display:flex; align-items:center; gap:10px; margin: 6px 0; }
+    #links button { overflow-wrap:anywhere; min-width:0; padding:6px 10px; font-size:14px; }
+    #links .source { background:#123843; color:white; }
+    #links .downstream { background:#fff1d9; color:#793f0c; }
+    #links [aria-pressed=true] { outline:2px solid #07846c; outline-offset:-2px; }
+    #usage { margin-top:8px; font-size:14px; }
+    #mode { color:#076b59; }
   </style>
   <header>
     <div class="flex">
@@ -279,6 +292,7 @@
         <label for="case">Incident</label
         ><select id="case"></select
         ><span id="version"></span>
+        <button id="mode">Run with Gemini</button>
       </div>
       <div class="flex">
         <a id="replay" target="_blank" rel="noopener">Replay investigation ↗</a
@@ -286,6 +300,10 @@
       </div>
     </div>
     <div id="queue" role="status"></div>
+    <details id="activity">
+      <summary id="progress" role="status">Investigation activity</summary>
+      <div id="events"></div>
+    </details>
     <p role="alert" id="notice"></p>
     <div id="content" hidden>
       <section class="finding">
@@ -295,6 +313,12 @@
         </div>
         <p id="cause"></p>
         <div class="muted" id="context"></div>
+        <div id="usage"></div>
+        <div id="impact">
+          <div class="row"><h2>Dependency impact</h2><small id="reach"></small></div>
+          <div id="links"></div>
+          <div id="neighbors" class="muted"></div>
+        </div>
       </section>
       <div class="grid">
         <article>
@@ -362,15 +386,22 @@
       };
     let p,
       index = 0;
-    const saved = __SAVED__;
+    const queues = {local: __SAVED__, gemini: __LIVE__};
+    let mode = "local";
+    function modeLabel() {
+      put("mode", mode === "gemini" ? "Back to local" :
+        queues.gemini[$("case").value] ? "Open Gemini review" : "Run with Gemini");
+    }
     function updateQueue() {
+      modeLabel();
+      const saved = queues[mode];
       const counts = {pending: 0, withheld: 0, approved: 0, rejected: 0};
       for (const o of $("case").options) {
         const entry = saved[o.value];
         o.textContent = o.dataset.label + (entry ? " · " + entry.status + " v" + entry.version : " · New");
         if (entry) counts[entry.status]++;
       }
-      put("queue", Object.entries(counts).map(([k,v]) => v + " " + k).join("   ·   "));
+      put("queue", (mode === "gemini" ? "Gemini queue · " : "Local queue · ") + Object.entries(counts).map(([k,v]) => v + " " + k).join("   ·   "));
     }
     for (let key of __CASES__) {
       let o = add(
@@ -419,9 +450,38 @@
       }
       put("approve", "Approve #" + (i + 1));
     }
+    function impact(r) {
+      const record = r.timeline.find(e => e.source === "dependencies");
+      const edges = record?.record.edges || [];
+      const affected = new Set(r.affected);
+      const source = r.signal.service;
+      put("links", "");
+      put("reach", record ? affected.size + " potentially affected" : "Unknown");
+      put("neighbors", record ? "Arrows point to consumers. Select a service to inspect its connections." :
+        "No dependency evidence available.");
+      if (!edges.length && record) put("neighbors", "No connections in this snapshot.");
+      function node(row, name) {
+        const b = add(row, "button", name);
+        b.className = name === source ? "source" : affected.has(name) ? "downstream" : "";
+        b.onclick = () => {
+          for (const item of $("links").querySelectorAll("button"))
+            item.setAttribute("aria-pressed", item.textContent === name);
+          const incoming = edges.filter(pair => pair[1] === name).map(pair => pair[0]);
+          const outgoing = edges.filter(pair => pair[0] === name).map(pair => pair[1]);
+          put("neighbors", name + " · Upstream: " + (incoming.join(", ") || "none recorded")
+            + " · Consumers: " + (outgoing.join(", ") || "none recorded"));
+        };
+      }
+      for (const [from, to] of edges) {
+        const row = add($("links"), "div", "");
+        node(row, from);
+        add(row, "span", "→");
+        node(row, to);
+      }
+    }
     function render() {
       const r = p.report;
-      $("replay").href = "/replay/" + p.case + "/" + p.version;
+      $("replay").href = "/replay/" + p.case + "/" + p.version + (mode === "gemini" ? "/gemini" : "");
       put(
         "title",
         r.signal.service
@@ -450,7 +510,12 @@
       put("next", "");
       for (let n of p.next_checks)
         add($("next"), "p", "Review needed · " + n).className = "muted";
-      saved[p.case] = {status: p.status, version: p.version};
+      impact(r);
+      const u = r.usage;
+      const fallback = r.trace.some(line => /fallback/i.test(line));
+      put("usage", (fallback ? "Local fallback used · " : "") + u.calls + " tool calls · "
+        + u.model_calls + " model calls · " + (u.tokens ?? "unknown") + " tokens");
+      queues[mode][p.case] = {status: p.status, version: p.version};
       updateQueue();
       put("steps", "");
       put("stepCount", r.trace.length + " recorded steps");
@@ -487,41 +552,68 @@
     }
     async function load(choice) {
       put("notice", "");
-      $("case").disabled = true;
-      $("export").disabled = true;
-      for (let b of document.querySelectorAll("form button")) b.disabled = true;
+      put("events", "");
+      put("version", "");
+      put("progress", "Connecting…");
+      $("content").hidden = true;
+      $("activity").open = true;
+      $("replay").removeAttribute("href");
+      $("mode").disabled = $("case").disabled = $("export").disabled = true;
+      p = null;
       try {
-        let r = await fetch(
-          "/api/" + $("case").value,
-          choice
-            ? {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  "X-Review": "__TOKEN__",
-                },
-                body: JSON.stringify(choice),
-              }
-            : {},
-        );
-        if (!r.ok)
-          throw Error(
-            "Review unavailable or outdated. Reload before making another decision.",
-          );
-        p = await r.json();
+        const response = await fetch("/stream/" + $("case").value + "/" + mode, {
+          method: "POST",
+          headers: {"Content-Type": "application/json", "X-Review": "__TOKEN__"},
+          body: JSON.stringify(choice || {}),
+        });
+        if (!response.ok) throw Error("Request rejected. Reload the desk.");
+        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = "", result;
+        while (true) {
+          const {done, value} = await reader.read();
+          if (done) break;
+          buffer += value;
+          const lines = buffer.split("\n");
+          buffer = lines.pop();
+          for (const line of lines) {
+            const event = JSON.parse(line);
+            if (event.error) throw Error(event.error);
+            if (event.result) {
+              result = event.result;
+              continue;
+            }
+            const row = add($("events"), "div", "");
+            add(row, "b", event.stage);
+            add(row, "span", event.detail);
+            $("events").scrollTop = $("events").scrollHeight;
+            put("progress", event.stage + " · " + event.detail);
+          }
+        }
+        if (!result || buffer) throw Error("Stream interrupted. Reload to check the saved decision.");
+        p = result;
         render();
+        put("progress", "Activity · " + $("events").childElementCount + " events · " + p.status);
+        $("activity").open = false;
       } catch (e) {
         put("notice", e.message);
-        $("content").hidden = true;
+        put("progress", "Review unavailable");
         p = null;
       } finally {
-        $("case").disabled = false;
+        $("case").disabled = $("mode").disabled = false;
         $("export").disabled = !p;
-        for (let b of document.querySelectorAll("form button"))
-          b.disabled = false;
+        modeLabel();
       }
     }
-    $("case").onchange = () => load();
+    $("case").onchange = () => {
+      mode = "local";
+      updateQueue();
+      load();
+    };
+    $("mode").onclick = () => {
+      mode = mode === "local" ? "gemini" : "local";
+      updateQueue();
+      load();
+    };
     $("form").onsubmit = (e) => {
       e.preventDefault();
       let action = e.submitter.value,
@@ -537,7 +629,7 @@
       a.href = URL.createObjectURL(
         new Blob([JSON.stringify(p, null, 2)], { type: "application/json" }),
       );
-      a.download = "approval-" + p.case + "-v" + p.version + ".json";
+      a.download = "approval-" + mode + "-" + p.case + "-v" + p.version + ".json";
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     };
