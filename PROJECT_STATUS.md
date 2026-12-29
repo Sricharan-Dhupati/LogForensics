@@ -1,3 +1,23 @@
+# Milestone 7 · Reliability and benchmarks
+
+Run `uv run python -m evals.benchmark`, then open **Benchmark results** in the local desk. Add `--live` for the three-case strict Gemini comparison. See [benchmark methodology, measurements and retry controls](docs/benchmark.md).
+
+# Milestone 6 · Investigate uploaded events
+
+Start the local desk with `uv run incident-agent desk`. Open **Import incident data** and preview [sorter.csv](examples/sorter.csv). Save the two candidates and compare a confirmed silent breach with a failure whose cause remains unknown. The [input guide](docs/imports.md) describes field mapping, limits and HTTP examples. Imported data uses local rules and stays on this computer.
+
+# Milestone 5 · Incident workspace
+
+The local review desk streams graph events, shows dependency connections and supports separate Gemini and local review queues. The browser uses the same checkpointed workflow as the CLI. No deployment or external remediation is performed.
+
+The provider check encountered a service error followed by access denial. Local fallback was exercised. The successful planner path is covered by a test double. Verify live access again before a demonstration.
+
+# Milestone 4 · Local human review
+
+Phases 12 and 13 now include evidence-linked advisory options, risk, impact, offline compatibility predictions, validation and rollback, versioned JSON/Markdown packages, investigation replay and a persistent human gate. Use the README for CLI and local desk commands. No operational execution or external publication is included.
+
+The review layer uses curated playbooks. Revisions rerun local investigation and handle impact and rollback questions with fixed checks. The server assumes one trusted operator and synthetic data. Before submission obtain independent incident tests, validate organizer-specific inputs and prepare presentation, design and usage materials.
+
 # Milestone 3 status
 
 Feature branch only. Frozen investigation and dashboard revision 941eeb8. The offline evaluation includes 14 snapshots, 2 SQLite runs and 6 additional generated challenges (seed 20261222) authored after the freeze. All 22 passed on the first combined run. The extra cases cover a boundary, silent violation, conflicting observations, late policy, overlapping controls and a graph cycle. These are internal checks, not independent organizer tests. Scoring checks exact labels, cause presence, component and citation existence. It cannot establish semantic accuracy on arbitrary logs.

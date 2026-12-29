@@ -87,6 +87,10 @@ def diagnose_metrics(signal, state, settings, planner):
     if set(state["available"]).intersection(DOMAINS):
         checks, missing = {}, ["Budget exhausted before checking all candidate policies"]
     event = facts["run"].record if "run" in facts else {}
+    if event.get("state") == "alert":
+        missing = [
+            "Correlate original events with a run, independent telemetry and effective controls before assigning a cause"
+        ]
     violation = checks.get("breach")
     failed = event.get("state") == "failed"
     healthy = event.get("state") == "success" and violation is False

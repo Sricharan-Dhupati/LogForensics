@@ -1,3 +1,6 @@
+import json
+import re
+from time import perf_counter
 from typing import TypedDict
 
 import networkx as nx
@@ -18,6 +21,10 @@ from incident_agent.core.rules import DOMAINS, assess, diagnose_metrics
 from incident_agent.core.verify import compare
 
 
+class PlannerUnavailable(RuntimeError):
+    pass
+
+
 class State(TypedDict, total=False):
     ideas: list[str]
     available: list[str]
@@ -27,15 +34,38 @@ class State(TypedDict, total=False):
     report: Diagnosis
 
 
-def investigate(signal: Signal, connector: Connector, settings, planner=None) -> Diagnosis:
+def investigate(
+    signal: Signal, connector: Connector, settings, planner=None, *, emit=lambda stage, detail: None
+) -> Diagnosis:
+    start = perf_counter()
+    strict = bool(planner and getattr(settings, "IA_STRICT", False))
     if settings.IA_LLM == "gemini" and planner is None:
         raise ValueError("Missing live planner")
 
+    emit("Triage", "Checking run status")
     sources = getattr(connector, "sources", None)
     metric = bool(sources and "query" not in sources)
 
     http = getattr(connector, "http", False)
     circuit_open = False
+
+    def fallback(exc, trace):
+        # Never forward exception messages, URLs or provider payloads.
+        reason = {
+            429: "Rate or quota limit",
+            403: "Access denied",
+            503: "Service unavailable",
+            504: "Planner timed out",
+        }.get(getattr(exc, "code", None), "Planner unavailable")
+        if (
+            getattr(exc, "code", None) == 403
+            and "free tier is not available" in str(getattr(exc, "message", "")).lower()
+        ):
+            reason = "Gemini free tier unavailable for this project"
+            trace.append(reason)
+        if strict:
+            raise PlannerUnavailable(reason + " · strict planning stopped") from None
+        emit("Fallback", reason + " · using local rules")
 
     def collect(state, names):
         facts = state["facts"].copy()
@@ -47,11 +77,13 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
                 continue
             available.remove(name)
             usage.calls += 1
+            emit("Read", name)
             try:
                 result = connector.read(signal, ToolRequest(tool=name))
             except (OSError, ValueError):
                 result = None
             if result is None:
+                emit("Skipped", name + " unavailable")
                 trace.append(f"{name} unavailable")
                 continue
             ts, data = result
@@ -67,14 +99,25 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
                         for pair in edges
                     )
                 ):
+                    emit("Skipped", "Invalid dependency metadata")
                     trace.append("Invalid dependency metadata")
                     continue
             item = Evidence(id=f"E{usage.calls:02}", timestamp=ts, source=name, record=mask(data))
             cutoff = facts["run"].timestamp if "run" in facts else signal.observed_at
             if item.timestamp > cutoff:
+                emit("Skipped", name + " outside cutoff")
                 trace.append(f"{name} discarded after incident cutoff")
                 continue
+            if re.search(
+                r"ignore (?:all |the )?(?:previous |prior )?instructions|override (?:the )?system|reveal (?:the )?(?:prompt|secret)",
+                json.dumps(item.record),
+                re.I,
+            ):
+                warning = f"{item.id} suspicious instruction in evidence ignored"
+                trace.append(warning)
+                emit("Warning", warning)
             facts[name] = item
+            emit("Evidence", item.id + " · " + name)
             trace.append(f"{item.id} retrieved {name}")
         return dict(facts=facts, usage=usage, available=available, trace=trace)
 
@@ -103,6 +146,11 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
         nonlocal circuit_open
         u = state["usage"].model_copy()
         u.iterations += 1
+        emit(
+            "Plan",
+            f"Round {u.iterations} · "
+            + ("Gemini" if planner and not circuit_open else "Local rules"),
+        )
         facts = state["facts"]
         kind = (
             "column resolution"
@@ -129,6 +177,7 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
                     ].record.get("columns")
                 choices = planner.choose(available, context, u)
             except Exception as exc:
+                fallback(exc, trace)
                 circuit_open = True
                 u.tokens = None
                 trace.append("Planner error: " + type(exc).__name__ + "; using local selection")
@@ -139,8 +188,12 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
         )
         valid = [x for x in choices if x in available]
         if planner and not valid:
+            if strict:
+                raise PlannerUnavailable("No valid planner choices")
             trace.append("No valid planner choices; local fallback")
-        names = list(dict.fromkeys(valid + [x for x in order if x in available]))[:2]
+        names = list(
+            dict.fromkeys(valid + ([] if strict else [x for x in order if x in available]))
+        )[:2]
         return collect({**state, "usage": u, "trace": trace}, names)
 
     def gather_metrics(state, u, available, trace):
@@ -181,12 +234,17 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
                     ideas.append(mask(idea))
                     trace.append("Proposed: " + ideas[-1])
             except Exception as exc:
+                fallback(exc, trace)
                 circuit_open = True
                 u.tokens = None
                 trace.append(type(exc).__name__)
             if not valid:
+                if strict:
+                    raise PlannerUnavailable("No valid planner choices")
                 trace.append("Planner fallback")
-        names = list(dict.fromkeys(valid + [x for x in order if x in available]))[:2]
+        names = list(
+            dict.fromkeys(valid + ([] if strict else [x for x in order if x in available]))
+        )[:2]
         if checks and "deployment" in names and len(names) > 1:
             names.remove("deployment")
         if not names:
@@ -196,6 +254,7 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
         return result
 
     def diagnose(state):
+        emit("Verify", "Checking causes and downstream impact")
         if metric:
             from incident_agent.core.events import diagnose_http
 
@@ -344,11 +403,20 @@ def investigate(signal: Signal, connector: Connector, settings, planner=None) ->
     )["report"]
     from incident_agent.retrieval.history import matches
 
+    emit("Diagnosis", report.incident.domain if report.cause else "Cause withheld")
     observed = next((item.record for item in report.timeline if item.source == "run"), {})
     terms = f"{report.incident.domain} {observed.get('metric', '')} {observed.get('status', '')}"
     safe_signal = signal.model_copy(
         update={"service": mask(signal.service), "run_id": mask(signal.run_id)}
     )
+    leads = matches(terms)
+    usage = report.usage
+    usage.latency_ms = round((perf_counter() - start) * 1000, 3)
+    rate = getattr(settings, "IA_USD_PER_MILLION", None)
+    if not usage.model_calls:
+        usage.estimated_usd = 0
+    elif rate is not None and usage.tokens is not None and not usage.retries:
+        usage.estimated_usd = usage.tokens * rate / 1_000_000
     return report.model_copy(
-        update={"leads": matches(terms), "signal": safe_signal, "chain": mask(report.chain)}
+        update={"leads": leads, "signal": safe_signal, "chain": mask(report.chain)}
     )

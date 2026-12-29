@@ -1,7 +1,7 @@
 [project]
 name = "incident-agent"
 version = "0.1.0"
-description = "Incident Intelligence Agentic Framework — L1 scaffold"
+description = "Incident Intelligence Agentic Framework — read-only investigation and approval"
 readme = "README.md"
 authors = [
     { name = "Sricharan-Dhupati", email = "sricharan.dhu@gmail.com" }
@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "langgraph",
     "sqlglot",
+    "httpx",
     "google-genai",
     "pydantic",
     "pydantic-settings",
@@ -21,6 +22,9 @@ dependencies = [
     "pyyaml",
     "tenacity",
     "typer",
+    "langgraph-checkpoint-sqlite>=3.2.0",
+    "filelock>=4.7.0",
+    "drain3>=0.9.11",
 ]
 
 [project.scripts]

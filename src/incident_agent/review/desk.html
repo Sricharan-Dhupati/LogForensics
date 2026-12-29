@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>LogForensics · Review desk</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    a {
+      color: #076b59;
+      font-weight: 600;
+    }
+    body {
+      margin: 0;
+      background: #f1f5f5;
+      color: #152f39;
+      font:
+        15px/1.52 "Segoe UI",
+        sans-serif;
+    }
+    header,
+    .row,
+    .flex {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header,
+    .row {
+      justify-content: space-between;
+    }
+    header {
+      background: #102b35;
+      color: white;
+      padding: 17px 4%;
+    }
+    header strong {
+      font-size: 20px;
+      letter-spacing: -0.7px;
+    }
+    header svg {
+      width: 29px;
+    }
+    header span {
+      color: #b3cecf;
+    }
+    main {
+      max-width: 1240px;
+      margin: 28px auto;
+      padding: 0 25px;
+    }
+    small,
+    label {
+      font:
+        600 12px/1.5 Consolas,
+        monospace;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #536c73;
+    }
+    header small {
+      color: #7ce6c9;
+    }
+    button,
+    textarea,
+    select {
+      font: inherit;
+      border: 1px solid #bacacb;
+      border-radius: 6px;
+      background: white;
+      color: inherit;
+      padding: 9px 13px;
+    }
+    button,
+    select {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover {
+      background: #eff8f6;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+    button:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid #48b69e;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(25px, 3vw, 36px);
+      letter-spacing: -1px;
+    }
+    h2 {
+      font-size: 18px;
+      letter-spacing: -0.4px;
+    }
+    p,
+    dd,
+    pre {
+      overflow-wrap: anywhere;
+    }
+    section {
+      background: white;
+      border: 1px solid #d6e0e1;
+      border-radius: 10px;
+      padding: 22px;
+      margin-top: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+      gap: 20px;
+    }
+    .finding {
+      border-left: 4px solid #147f6a;
+    }
+    .finding p {
+      font-size: 17px;
+      margin: 6px 0;
+    }
+    .pill {
+      font-size: 13px;
+      font-weight: bold;
+      background: #def4e9;
+      color: #08624f;
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    .pending,
+    .medium {
+      background: #fff1d5;
+      color: #864f00;
+    }
+    .high,
+    .rejected {
+      background: #ffe7df;
+      color: #992f15;
+    }
+    .withheld {
+      background: #edf1f6;
+      color: #405266;
+    }
+    .muted {
+      font-size: 14px;
+      color: #556b75;
+      margin-top: 8px;
+    }
+    article {
+      min-width: 0;
+    }
+    #choices button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      gap: 10px;
+      width: 100%;
+      margin-top: 12px;
+      padding: 14px;
+    }
+    #choices [aria-pressed="true"] {
+      background: #eaf8f3;
+      border-color: #157862;
+      box-shadow: inset 3px 0 #157862;
+    }
+    .check {
+      background: #edf4f5;
+      padding: 14px;
+      margin-top: 15px;
+      border-radius: 6px;
+    }
+    .check b {
+      display: block;
+      margin-bottom: 4px;
+    }
+    dl {
+      margin: 0;
+    }
+    dt {
+      font-weight: bold;
+      margin: 15px 0 4px;
+    }
+    dd {
+      margin: 0;
+      color: #385460;
+    }
+    textarea {
+      width: 100%;
+      resize: vertical;
+      min-height: 96px;
+      margin: 6px 0 12px;
+    }
+    #approve {
+      background: #096958;
+      color: white;
+      border-color: #096958;
+    }
+    #reject {
+      color: #a13722;
+    }
+    form {
+      margin-top: 14px;
+    }
+    details {
+      border-top: 1px solid #dae3e4;
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    pre {
+      white-space: pre-wrap;
+      font:
+        13px/1.5 Consolas,
+        monospace;
+    }
+    #notice {
+      color: #9d301a;
+    }
+    #history p {
+      margin-top: 10px;
+      border-top: 1px solid #dae3e4;
+      padding-top: 10px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 780px) {
+      .grid {
+        display: block;
+      }
+      main {
+        padding: 0 12px;
+        margin: 16px auto;
+      }
+      section {
+        padding: 16px;
+      }
+      header small {
+        display: none;
+      }
+    }
+    #queue { margin: 14px 0; color: #40616b; font-size: 14px; }
+    #case { max-width: 100%; }
+    #refs { margin-top: 12px; gap: 6px; }
+    #refs button { padding: 4px 9px; color: #076b59; }
+    #steps { padding-left: 24px; overflow-wrap: anywhere; }
+    #steps li { padding: 4px 0; }
+    #steps li::marker { color: #076b59; font-weight: bold; }
+    #evidence details:focus { outline: 2px solid #076b59; }
+    #activity { border-left: 3px solid #07846c; padding: 10px 16px; margin-bottom: 16px; background: white; }
+    #events { max-height: 180px; overflow: auto; }
+    #events div { padding: 4px 0; border-top: 1px solid #e2ebeb; }
+    #events b { color: #076b59; display: inline-block; min-width: 96px; }
+    #impact { margin-top: 18px; border-top: 1px solid #d5e5e5; padding-top: 12px; }
+    #links { max-height: 240px; overflow: auto; }
+    #links div { display:flex; align-items:center; gap:10px; margin: 6px 0; }
+    #links button { overflow-wrap:anywhere; min-width:0; padding:6px 10px; font-size:14px; }
+    #links .source { background:#123843; color:white; }
+    #links .downstream { background:#fff1d9; color:#793f0c; }
+    #links [aria-pressed=true] { outline:2px solid #07846c; outline-offset:-2px; }
+    #usage { margin-top:8px; font-size:14px; }
+    #mode { color:#076b59; }
+    #importer { background:white; padding:14px 18px; border-radius:10px; margin-bottom:18px; }
+    #importer input { max-width:100%; }
+    #mapping { display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0; }
+    #mapping input { display:block;width:100%;padding:8px;border:1px solid #bacacb;border-radius:6px; }
+    #preview { overflow-wrap:anywhere;white-space:pre-line; }
+    #save { background:#076b59;color:white; }
+    #case { max-width:min(480px,75vw); }
+    #bench { background:white; padding:14px 18px; border-radius:10px; margin-bottom:14px; }
+    #bench table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+    #bench td,#bench th { white-space:nowrap;text-align:right;padding:9px;border-bottom:1px solid #dae5e3; }
+    #bench td:first-child,#bench th:first-child { text-align:left; }
+    #bench th { color:#32555b; background:#eef5f3; }
+    #bench .selected { background:#e2f8ef; }
+    #bench meter { accent-color:#07765a; width:82px; margin-right:8px; }
+    #benchRows {max-height:240px;overflow:auto;}
+    #benchRows p {margin:0;padding:8px 0;border-bottom:1px solid #dae5e3;}
+    #benchRows .miss {color:#973813;}
+    #proposal {padding:14px 16px;border-left:4px solid #00765f;background:#eff8f6;margin:14px 0;}
+    #proposal p {margin:5px 0;}
+    #proposal strong {color:#056451;}
+    #reviewBoundary {font-weight:600;color:#076b59;}
+    #findings {padding-left:20px;}
+    .finding h1 {letter-spacing:-.025em;}
+    #classification {font-weight:600;color:#405a66;}
+  </style>
+  <header>
+    <div class="flex">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path
+          d="M2 6h16l9 9M2 15h13l11 11M2 24h10"
+          stroke="#6ce2bd"
+          fill="none"
+          stroke-width="4"
+        /></svg
+      ><strong>LogForensics</strong><span>Review desk</span>
+    </div>
+    <small>Advisory only / Local session</small>
+  </header>
+  <main>
+    <details id="bench">
+      <summary>Benchmark results</summary>
+      <p id="benchInfo" role="status"></p>
+      <div id="benchData" hidden>
+        <div style="overflow:auto"><table aria-label="Benchmark comparison" id="summary"></table></div>
+        <p class="muted">Compare sample rows on identical cases. Cause accuracy counts diagnosable incidents only. P95 is the 95th percentile of elapsed time.</p>
+        <div class="flex">
+          <select id="group" aria-label="Benchmark group"></select>
+          <label><input type="checkbox" id="misses"> Failures only</label>
+        </div>
+        <p id="totals"></p>
+        <div id="benchRows"></div>
+      </div>
+    </details>
+    <details id="importer">
+      <summary>Import incident data</summary>
+      <p>Choose a UTF-8 CSV, JSON, JSONL or log (key=value, BGL, Spark, HDFS, OpenStack, Apache, Thunderbird) up to 1 MiB. Processing stays local. Use sanitized data.</p>
+      <div class="flex">
+        <input type="file" id="file" aria-label="Event file" accept=".csv,.json,.jsonl,.log">
+        <label>Raw log window (seconds) <input type="number" id="seconds" min="1" max="3600" value="120"></label>
+        <button id="inspect">Preview incidents</button>
+      </div>
+      <details><summary>Map columns manually</summary>
+        <p>Enter exact column names. Leave blank for automatic matching. Each service and run ID needs one run with a timestamp including its time zone and a state or HTTP status.</p>
+        <div id="mapping"></div>
+      </details>
+      <p role="status" id="preview"></p>
+      <button id="save" hidden>Save and investigate</button>
+    </details>
+    <div class="row">
+      <div class="flex">
+        <label for="case">Incident</label
+        ><select id="case"></select
+        ><span id="version"></span>
+        <button id="mode">Run with Gemini</button>
+      </div>
+      <div class="flex">
+        <a id="replay" target="_blank" rel="noopener">Replay investigation ↗</a
+        ><button id="export">Export JSON ↓</button>
+      </div>
+    </div>
+    <div id="queue" role="status"></div>
+    <details id="activity">
+      <summary id="progress" role="status">Investigation activity</summary>
+      <div id="events"></div>
+    </details>
+    <p role="alert" id="notice"></p>
+    <div id="content" hidden>
+      <section class="finding">
+        <div class="row">
+          <h1 id="title"></h1>
+          <span id="status"></span>
+        </div>
+        <div id="classification"></div><p id="cause"></p>
+        <div class="muted" id="context"></div>
+        <div id="usage"></div><p id="coverage"></p>
+        <div id="impact">
+          <div class="row"><h2>Dependency impact</h2><small id="reach"></small></div>
+          <div id="links"></div>
+          <div id="neighbors" class="muted"></div>
+        </div>
+      </section>
+      <section id="enterprise" hidden>
+        <div class="row"><h2>Enterprise evidence</h2>
+          <button id="enrich">Check live health</button></div>
+        <p class="muted">Read-only · Uses the service mapping on this desk. No changes or approvals.</p>
+        <div id="health" role="status"></div>
+      </section>
+      <div class="grid">
+        <article>
+          <section id="advice">
+            <div class="row">
+              <h2>Compare recommendations</h2>
+              <small>Risk level</small>
+            </div>
+            <div id="choices"></div><div id="proposal"></div>
+            <div id="check" class="check"></div>
+            <div id="refs" class="flex"></div>
+            <dl id="fields"></dl>
+          </section>
+          <section>
+            <h2>Supporting evidence</h2>
+            <div id="evidence"></div>
+          </section>
+        </article>
+        <article>
+          <section>
+            <h2>Engineer decision</h2><p id="reviewBoundary">Proposal only · No changes executed</p>
+            <p class="muted">
+              Approval records your selection locally. It cannot deploy a
+              change.
+            </p>
+            <p id="response" class="check"></p>
+            <div id="next"></div>
+            <form id="form">
+              <label for="comment">Review notes</label
+              ><textarea
+                maxlength="1000"
+                id="comment"
+                placeholder="Required for revision. Ask about dependencies or rollback."
+              ></textarea>
+              <div class="flex">
+                <button id="approve" value="approve">Approve</button
+                ><button value="reject" id="reject">Reject</button
+                ><button value="revise" id="revise">Request revision</button>
+              </div>
+            </form>
+          </section>
+          <section>
+            <h2>Hypotheses</h2><ul id="findings"></ul><h2>Investigation trace</h2>
+            <details>
+              <summary id="stepCount"></summary>
+              <ol id="steps"></ol>
+            </details>
+          </section>
+          <section>
+            <h2>Decision history</h2>
+            <div id="history"></div>
+          </section>
+        </article>
+      </div>
+    </div>
+  </main>
+  <script nonce="__TOKEN__">
+    const $ = (id) => document.getElementById(id),
+      put = (id, value) => ($(id).textContent = value),
+      add = (parent, tag, text) => {
+        let n = document.createElement(tag);
+        n.textContent = text;
+        parent.append(n);
+        return n;
+      };
+    let p,
+      index = 0;
+    const queues = {local: __SAVED__, gemini: __LIVE__};
+    let mode = "local";
+    function modeLabel() {
+      $("mode").hidden = $("case").value.startsWith("u");
+      put("mode", mode === "gemini" ? "Back to local" :
+        queues.gemini[$("case").value] ? "Open Gemini review" : "Run with Gemini");
+    }
+    function updateQueue() {
+      modeLabel();
+      const saved = queues[mode];
+      const counts = {pending: 0, withheld: 0, approved: 0, rejected: 0};
+      for (const o of $("case").options) {
+        const entry = saved[o.value];
+        o.textContent = o.dataset.label + (entry ? " · " + entry.status + " v" + entry.version : " · New");
+        if (entry) counts[entry.status]++;
+      }
+      put("queue", (mode === "gemini" ? "Gemini queue · " : "Local queue · ") + Object.entries(counts).map(([k,v]) => v + " " + k).join("   ·   "));
+    }
+    function addCase(key,label) {
+      let o = add(
+        $("case"),
+        "option",
+        label || (key === "demo" ? "Demo · Schema drift" : key.startsWith("u") ? "Upload " + key.slice(1,9) : "Case " + key),
+      );
+      o.value = key;
+      o.dataset.label = o.textContent;
+    }
+    for (const key of __CASES__) addCase(key);
+    for (const field of "ts service run_id type state status trace target metric value limit operator upstream downstream before after".split(" ")) {
+      const label = add($("mapping"), "label", field);
+      const input = add(label, "input", "");
+      input.name = field;
+      input.placeholder = "Auto";
+    }
+    let benchmark;
+    function drawScores(){
+      const key=$("group").value;
+      const totals=benchmark.summary[key];
+      const rows=benchmark.groups[key];
+      put("summary","");
+      const header=add($("summary"),"tr","");
+      for(const col of ["Method","Passed","Precision","Recall","Cause","Valid refs","False positives","P95 ms"])
+        add(header,"th",col);
+      for(const [name,m] of Object.entries(benchmark.summary)){
+        const row=add($("summary"),"tr","");
+        if(name===key)row.className="selected";
+        add(row,"td",name);
+        const cell=add(row,"td","");
+        const meter=add(cell,"meter","");
+        meter.max=m.n; meter.value=m.passed;
+        add(cell,"span",m.passed+"/"+m.n);
+        for(const v of [m.precision,m.recall,m.cause_accuracy,m.valid_refs])
+          add(row,"td",v==null?"—":v+"%");
+        add(row,"td",m.false_positives);
+        add(row,"td",m.p95_ms);
+      }
+      const stats=[totals.errors+" errors",totals.p50_ms+" ms median"];
+      if(totals.tools!=null)stats.push(totals.tools+" tools",totals.model_calls+" model calls",
+        totals.retries+" retries",(totals.tokens??"Unknown")+" tokens",
+        totals.estimated_usd==null?"Cost unavailable":"Estimated $"+totals.estimated_usd.toFixed(6),
+        totals.unsupported+" unsupported recommendations");
+      put("totals",stats.join(" · "));
+      put("benchRows","");
+      for(const r of rows){
+        if(r.pass && $("misses").checked)continue;
+        const why=r.error || (r.detected!==r.expected.incident?(r.detected?"False alarm":"Missed incident"):
+          !r.correct && r.mode!=="keyword"?"Cause mismatch":"Evidence or recommendation mismatch");
+        const line=add($("benchRows"),"p","");
+        add(line,"b",r.case);
+        add(line,"span"," · "+(r.pass?"Passed":why)+" · "+r.ms+" ms");
+        if(!r.pass)line.className="miss";
+      }
+      if(!$("benchRows").children.length)put("benchRows","No failures in this group.");
+    }
+    $("group").onchange=$("misses").onchange=drawScores;
+    $("bench").ontoggle=async()=>{
+      if(!$("bench").open)return;
+      $("benchData").hidden=true;
+      try{
+        const response=await fetch("/benchmarks");
+        if(!response.ok)throw Error();
+        benchmark=await response.json();
+        put("benchInfo","Synthetic evaluation · "+(benchmark.model||"Offline only"));
+        put("group","");
+        for(const key of Object.keys(benchmark.groups))add($("group"),"option",key);
+        $("group").value="offline";
+        drawScores();
+        $("benchData").hidden=false;
+      }catch{put("benchInfo","Run uv run python -m evals.benchmark from the project folder, then reopen this panel.");}
+    };
+    let draft;
+    $("importer").oninput = () => {
+      draft = null;
+      $("save").hidden = true;
+      put("preview", "");
+    };
+    async function upload(save) {
+      const file = $("file").files[0];
+      $("content").inert = $("case").disabled = $("mode").disabled = true;
+      const controls = $("importer").querySelectorAll("button,input");
+      controls.forEach(c => c.disabled = true);
+      $("save").hidden = true;
+      try {
+        if (!file || file.size > 1048576) throw Error("Choose a file up to 1 MiB.");
+        if (!save) {
+          const mapping = {};
+          for (const input of $("mapping").querySelectorAll("input"))
+            if (input.value.trim()) mapping[input.name] = input.value.trim();
+          draft = {mapping, window:Number($("seconds").value), format:file.name.split(".").pop().toLowerCase(),
+            text:new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer())};
+        }
+        const response = await fetch("/upload", {method:"POST",
+          headers:{"X-Review":"__TOKEN__", "Content-Type":"application/json"},
+          body:JSON.stringify({...draft,save})});
+        if (response.status === 413) throw Error("Encoded file too large.");
+        const result = await response.json();
+        if (!response.ok) throw Error(result.error || "Import failed.");
+        const ids = Object.keys(result.cases);
+        put("preview", [result.rows+" records · "+ids.length+" candidates · "+result.skipped+
+          " groups skipped · "+result.late+" late records excluded",
+          Object.entries(result.mapping).map(([k,v]) => k+" ← "+v).join(" · "),
+          ...Object.values(result.cases)].join("\n"));
+        if (result.raw) {
+          const a=result.raw,d=result.detection;
+          put("preview",[a.format+" · "+a.parsed+" parsed · "+a.unparsed+" unparsed · "+a.alerts+" flagged lines · "+ids.length+" groups",
+            "Unverified leads · "+d.window+"s window · threshold "+d.threshold+"/100 · "+d.omitted+" groups omitted",
+            ...d.leaders.map(g=>g.component+" · "+g.reason+" · template "+g.template+" · line "+g.line+" · ×"+g.count+
+              " · peak "+g.score+"/100 ("+Object.entries(g.factors).map(([k,v])=>k+" +"+v).join(", ")+")"),
+            ...Object.entries(d.suppressed).map(([k,v])=>"Suppressed "+v+" · "+k),
+            ...Object.values(result.cases)].join("\n"));
+        }
+        if (!save) { $("save").hidden = !ids.length; return; }
+        for (const key of ids) {
+          if (![...$("case").options].some(o=>o.value===key)) addCase(key,result.cases[key]);
+        }
+        $("case").value = ids[0];
+        $("importer").open = false;
+        $("case").onchange();
+      } catch (e) { put("preview", e.message); }
+      finally {
+        controls.forEach(c => c.disabled = false);
+        $("content").inert = false;
+        if (!$("importer").inert) $("case").disabled = $("mode").disabled = false;
+      }
+    }
+    $("inspect").onclick = () => upload(false);
+    $("save").onclick = () => upload(true);
+    function choose(i) {
+      index = i;
+      let option = p.options[i];
+      put("choices", "");
+      put("fields", "");
+      p.options.forEach((o, j) => {
+        let b = add($("choices"), "button", j + 1 + ". " + o.title);
+        b.setAttribute("aria-pressed", j === i);
+        b.onclick = () => choose(j);
+        add(b, "span", o.risk).className = "pill " + o.risk;
+      });
+      put("refs", "");
+      if (!option) return;
+      add($("refs"), "small", "Evidence");
+      for (const id of option.refs) {
+        const button = add($("refs"), "button", id);
+        button.onclick = () => {
+          const record = $("record-" + id);
+          record.open = true;
+          record.focus();
+          record.scrollIntoView({block: "center"});
+        };
+      }
+      put("proposal","");
+      add($("proposal"),"strong",option.target || p.report.signal.service);
+      add($("proposal"),"p",option.proposed_change || option.title);
+      put("check", "");
+      add(
+        $("check"),
+        "b",
+        option.verification === "predicted"
+          ? "Offline prediction"
+          : "Unverified proposal",
+      );
+      add($("check"), "p", option.prediction);
+      for (let k of ["rationale", "impact", "validation", "rollback"]) {
+        add($("fields"), "dt", k[0].toUpperCase() + k.slice(1));
+        add($("fields"), "dd", option[k]);
+      }
+      put("approve", "Approve #" + (i + 1));
+    }
+    function impact(r) {
+      const record = r.timeline.find(e => e.source === "dependencies");
+      const edges = record?.record.edges || [];
+      const affected = new Set(r.affected);
+      const source = r.signal.service;
+      put("links", "");
+      put("reach", record ? affected.size + " potentially affected" : "Unknown");
+      put("neighbors", record ? "Arrows point to consumers. Select a service to inspect its connections." :
+        "No dependency evidence available.");
+      if (!edges.length && record) put("neighbors", "No connections in this snapshot.");
+      function node(row, name) {
+        const b = add(row, "button", name);
+        b.className = name === source ? "source" : affected.has(name) ? "downstream" : "";
+        b.onclick = () => {
+          for (const item of $("links").querySelectorAll("button"))
+            item.setAttribute("aria-pressed", item.textContent === name);
+          const incoming = edges.filter(pair => pair[1] === name).map(pair => pair[0]);
+          const outgoing = edges.filter(pair => pair[0] === name).map(pair => pair[1]);
+          put("neighbors", name + " · Upstream: " + (incoming.join(", ") || "none recorded")
+            + " · Consumers: " + (outgoing.join(", ") || "none recorded"));
+        };
+      }
+      for (const [from, to] of edges) {
+        const row = add($("links"), "div", "");
+        node(row, from);
+        add(row, "span", "→");
+        node(row, to);
+      }
+    }
+    $("enrich").onclick = async () => {
+      const active=p;
+      $("enrich").disabled=true;
+      delete active.enterprise;
+      put("health","Checking mapped sources…");
+      try {
+        const response=await fetch("/enterprise/"+active.case,{
+          method:"POST",headers:{"Content-Type":"application/json","X-Review":"__TOKEN__"},body:"{}"
+        });
+        if (!response.ok) throw Error();
+        const result=await response.json();
+        if (active!==p) return;
+        active.enterprise=result;
+        const box=$("health");
+        put("health","");
+        if(result.target) add(box,"p",result.target+" · "+result.repository+" · "+result.checked_at);
+        for (const [name,item] of Object.entries(result.evidence)){
+          let text=name+" · "+item.status;
+          if (name==="kubernetes" && item.desired) text+=" · "+item.available+"/"+item.desired+" available"+(item.stalled?" · rollout stalled":"");
+          if (name==="prometheus" && item.status==="verified") text+=" · "+(item.error_ratio*100).toFixed(2)+"% errors · threshold "+(result.threshold*100).toFixed(2)+"%";
+          if (item.commit) text+=" · "+item.commit.slice(0,12);
+          add(box,"p",text);
+        }
+        if(result.check) add(box,"p","Withheld · "+result.check);
+        else {
+          add(box,"h3","High risk · Advisory only");
+          for(const [label,key] of [["Proposal","action"],["Before changing","prerequisite"],["Validate","validation"],["Rollback","rollback"],["Approval","approval"]])
+            add(box,"p",label+" · "+result[key]);
+        }
+      } catch {
+        if(active===p) put("health","Unavailable. Verify enterprise.json and reload the saved upload.");
+      } finally { $("enrich").disabled=false; }
+    };
+    function render() {
+      $("enterprise").hidden=!p.case.startsWith("u");
+      put("health","");
+      const r = p.report;
+      $("replay").href = "/replay/" + p.case + "/" + p.version + (mode === "gemini" ? "/gemini" : "");
+      put(
+        "title",
+        r.signal.service
+          .replaceAll("_", " ")
+          .replace(/^./, (c) => c.toUpperCase()),
+      );
+      put("classification",r.incident.domain + " · " + r.incident.severity + " severity");
+      put("findings","");
+      for (const h of r.hypotheses) add($("findings"),"li",h.assessment+" · "+h.explanation+" "+h.citations.join(", "));
+      if (!r.hypotheses.length) add($("findings"),"li","No competing hypotheses recorded.");
+      put("reviewBoundary",p.status==="approved" ? "Option "+p.history.at(-1).option+" approved · No changes executed" : "Proposal only · No changes executed");
+      put("cause", r.cause || "No verified cause. No remediation offered.");
+      put("version", "Revision " + p.version);
+      put("status", p.status === "pending" ? "Awaiting approval" : p.status);
+      $("status").className = "pill " + p.status;
+      put(
+        "context",
+        r.incident.domain +
+          " · " +
+          r.confidence +
+          " confidence · " +
+          r.model +
+          " · " +
+          r.signal.run_id,
+      );
+      $("form").hidden = p.status !== "pending";
+      $("advice").hidden = !p.options.length;
+      choose(p.status === "approved" ? p.history.at(-1).option - 1 : 0);
+      $("response").hidden = !p.response;
+      put("response", p.response);
+      put("next", "");
+      for (let n of p.next_checks)
+        add($("next"), "p", "Review needed · " + n).className = "muted";
+      put("coverage", r.incident.status + " · Evidence from " + r.timeline.map(e=>e.source).join(", ")
+        + (r.missing.length ? " · Still needed — " + r.missing.join(" / ") : ""));
+      impact(r);
+      const u = r.usage;
+      const fallback = r.trace.some(line => /fallback/i.test(line));
+      const restriction = r.trace.find(line => line === "Gemini free tier unavailable for this project");
+      put("usage", (restriction ? restriction + " · " : "") + (fallback ? "Local fallback used · " : "") + u.calls + " tool calls · "
+        + u.model_calls + " model calls · " + (u.tokens ?? "unknown") + " tokens · " + (u.retries ?? 0) + " retries · " + (u.latency_ms ?? 0) + " ms" + (u.estimated_usd == null ? "" : " · est. $" + u.estimated_usd.toFixed(6)));
+      queues[mode][p.case] = {status: p.status, version: p.version};
+      updateQueue();
+      put("steps", "");
+      put("stepCount", r.trace.length + " recorded steps");
+      for (const step of r.trace) add($("steps"), "li", step);
+      put("evidence", "");
+      for (let e of r.timeline) {
+        let t = add($("evidence"), "details", "");
+        t.id = "record-" + e.id;
+        t.tabIndex = -1;
+        add(
+          t,
+          "summary",
+          e.id + "  " + e.source + " · " + e.timestamp.slice(11, 19) + " UTC",
+        );
+        add(t, "pre", JSON.stringify(e.record, null, 2));
+      }
+      put("history", p.history.length ? "" : "No decisions recorded.");
+      for (let h of p.history) {
+        let line = add($("history"), "p", "");
+        add(
+          line,
+          "b",
+          "v" + h.version + " · " + h.action + " · option " + h.option,
+        );
+        add(
+          line,
+          "div",
+          h.recorded_at.slice(0, 19).replace("T", " ") + " UTC",
+        ).className = "muted";
+        add(line, "div", h.comment);
+      }
+      $("comment").value = "";
+      $("content").hidden = false;
+    }
+    async function load(choice) {
+      put("notice", "");
+      put("events", "");
+      put("version", "");
+      put("progress", "Connecting…");
+      $("content").hidden = true;
+      $("activity").open = true;
+      $("replay").removeAttribute("href");
+      $("importer").inert = true;
+      $("mode").disabled = $("case").disabled = $("export").disabled = true;
+      p = null;
+      try {
+        const response = await fetch("/stream/" + $("case").value + "/" + mode, {
+          method: "POST",
+          headers: {"Content-Type": "application/json", "X-Review": "__TOKEN__"},
+          body: JSON.stringify(choice || {}),
+        });
+        if (!response.ok) throw Error("Request rejected. Reload the desk.");
+        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = "", result;
+        while (true) {
+          const {done, value} = await reader.read();
+          if (done) break;
+          buffer += value;
+          const lines = buffer.split("\n");
+          buffer = lines.pop();
+          for (const line of lines) {
+            const event = JSON.parse(line);
+            if (event.error) throw Error(event.error);
+            if (event.result) {
+              result = event.result;
+              continue;
+            }
+            const row = add($("events"), "div", "");
+            add(row, "b", event.stage);
+            add(row, "span", event.detail);
+            $("events").scrollTop = $("events").scrollHeight;
+            put("progress", event.stage + " · " + event.detail);
+          }
+        }
+        if (!result || buffer) throw Error("Stream interrupted. Reload to check the saved decision.");
+        p = result;
+        render();
+        put("progress", "Activity · " + $("events").childElementCount + " events · " + p.status);
+        $("activity").open = false;
+      } catch (e) {
+        put("notice", e.message);
+        put("progress", "Review unavailable");
+        p = null;
+      } finally {
+        $("importer").inert = false;
+        $("case").disabled = $("mode").disabled = false;
+        $("export").disabled = !p;
+        modeLabel();
+      }
+    }
+    $("case").onchange = () => {
+      mode = "local";
+      updateQueue();
+      load();
+    };
+    $("mode").onclick = () => {
+      mode = mode === "local" ? "gemini" : "local";
+      updateQueue();
+      load();
+    };
+    $("form").onsubmit = (e) => {
+      e.preventDefault();
+      let action = e.submitter.value,
+        comment = $("comment").value.trim();
+      if (action === "revise" && !comment) {
+        put("notice", "Include a question or requested change.");
+        return;
+      }
+      load({ action, comment, option: index + 1, version: p.version });
+    };
+    $("export").onclick = () => {
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(p, null, 2)], { type: "application/json" }),
+      );
+      a.download = "approval-" + mode + "-" + p.case + "-v" + p.version + ".json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    };
+    updateQueue();
+    load();
+  </script>
+</html>

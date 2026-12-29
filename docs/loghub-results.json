@@ -1,0 +1,49 @@
+{
+  "BGL": {
+    "sha256": "2a819ea540909db682005c9cf948387a40729b5c2e9f19d430e29ce704825496",
+    "format": "BGL",
+    "parsed": 2000,
+    "unparsed": 0,
+    "alerts": 233,
+    "withheld": 3,
+    "development": {
+      "tn": 885,
+      "tp": 96,
+      "fp": 19,
+      "precision": 0.8348,
+      "recall": 1.0
+    },
+    "held_out": {
+      "tn": 875,
+      "fn": 7,
+      "fp": 78,
+      "tp": 40,
+      "precision": 0.339,
+      "recall": 0.8511
+    }
+  },
+  "HDFS": {
+    "sha256": "7c967000980c086ed55fa6544ba4f05fe66d44622795e890c68caf8bbb635035",
+    "format": "HDFS",
+    "parsed": 2000,
+    "unparsed": 0,
+    "alerts": 0,
+    "withheld": 0
+  },
+  "OpenStack": {
+    "sha256": "025a1bc64ff5b2ef4a4bda6c4ad5c5c5f18478b71cd1ad2b0676e01625629f2f",
+    "format": "OpenStack",
+    "parsed": 2000,
+    "unparsed": 0,
+    "alerts": 41,
+    "withheld": 2
+  },
+  "Spark": {
+    "sha256": "2e8b9a37fc5c238253e0b8e18a8bd5e489671def91767ae1192d28c8e1f95901",
+    "format": "Spark",
+    "parsed": 2000,
+    "unparsed": 0,
+    "alerts": 0,
+    "withheld": 0
+  }
+}
