@@ -12,6 +12,8 @@ from incident_agent.core.verify import parse_projection
 
 class Option(Contract):
     title: str
+    target: str = ""
+    proposed_change: str = ""
     rationale: str
     risk: Literal["low", "medium", "high"]
     impact: str
@@ -227,9 +229,24 @@ def recommend(report: Diagnosis):
     }
     for i, (title, tradeoff, validation, rollback) in enumerate(GUIDES[domain]):
         check = prediction if i == 0 else None
+        target = report.signal.service
+        component = report.checks.get("component") or report.checks.get("table")
+        if component:
+            target += f" / {component}"
+        change = title + ". " + validation
+        if domain == "configuration" and i == 0 and check:
+            c = report.checks
+            change = (
+                f"Stage a change to {c['component']} from {c['limit']} to {c['previous_limit']} "
+                f"for {report.signal.service} only. Confirm headroom before rollout."
+            )
+        elif domain == "data quality" and i == 0:
+            change = f"Hold batch {report.signal.run_id} from publication and preserve the original rows for validation."
         options.append(
             Option(
                 title=title,
+                target=target,
+                proposed_change=change,
                 rationale=report.cause + " " + tradeoff,
                 impact=f"{affected}. {exposure[domain]}",
                 risk="high"

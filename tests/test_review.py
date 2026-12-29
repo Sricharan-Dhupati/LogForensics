@@ -214,3 +214,21 @@ def test_queue_does_not_start_other_incidents(tmp_path):
     review("02", tmp_path, Decision(action="reject", version=2))
     assert saved_reviews(tmp_path, cases)["02"]["status"] == "rejected"
     assert not (tmp_path / "10").exists()
+
+
+def test_level2_package(tmp_path):
+    import json
+
+    from incident_agent.review.workflow import Decision, review
+
+    package = review("02", tmp_path)
+    assert "memory_mb" in package.options[0].target
+    assert (
+        "512" in package.options[0].proposed_change and "1024" in package.options[0].proposed_change
+    )
+    assert any("suspicious instruction" in item for item in package.report.trace)
+    review("02", tmp_path, Decision(action="approve", version=1))
+    folder = tmp_path / "02/v1"
+    saved = json.loads((folder / "approval.json").read_text("utf8"))
+    assert saved["executed"] is False and saved["status"] == "approved"
+    assert "No changes applied" in (folder / "approval.md").read_text("utf8")

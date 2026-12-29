@@ -1,3 +1,5 @@
+import json
+import re
 from time import perf_counter
 from typing import TypedDict
 
@@ -106,6 +108,14 @@ def investigate(
                 emit("Skipped", name + " outside cutoff")
                 trace.append(f"{name} discarded after incident cutoff")
                 continue
+            if re.search(
+                r"ignore (?:all |the )?(?:previous |prior )?instructions|override (?:the )?system|reveal (?:the )?(?:prompt|secret)",
+                json.dumps(item.record),
+                re.I,
+            ):
+                warning = f"{item.id} suspicious instruction in evidence ignored"
+                trace.append(warning)
+                emit("Warning", warning)
             facts[name] = item
             emit("Evidence", item.id + " · " + name)
             trace.append(f"{item.id} retrieved {name}")

@@ -71,8 +71,8 @@ def test_stream_precedes_planner_and_handles_failure(desk, monkeypatch):
     monkeypatch.setattr(llm, "Gemini", Planner)
     with request(desk, "/stream/02/gemini") as response:
         try:
-            first = [json.loads(response.readline()) for _ in range(4)]
-            assert [e["stage"] for e in first] == ["Triage", "Read", "Evidence", "Plan"]
+            first = [json.loads(response.readline()) for _ in range(5)]
+            assert [e["stage"] for e in first] == ["Triage", "Read", "Warning", "Evidence", "Plan"]
             assert not closed
         finally:
             release.set()

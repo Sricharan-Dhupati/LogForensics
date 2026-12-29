@@ -41,6 +41,7 @@ class Entry(Decision):
 
 
 class Package(Contract):
+    executed: Literal[False] = False
     case: str
     version: int
     status: Literal["pending", "approved", "rejected", "withheld"]
@@ -180,6 +181,9 @@ def write_package(p, root):
     lines = [
         f"# Review {p.case} / v{p.version}",
         f"Status: {p.status}",
+        f"Signal: {p.report.signal.service} / {p.report.signal.run_id} at {p.report.signal.observed_at.isoformat()}",
+        f"Classification: {p.report.incident.domain} / {p.report.incident.status} / {p.report.incident.severity}",
+        "Potential downstream impact: " + (", ".join(p.report.affected) or "None identified"),
         "No changes applied. Human review only.",
         p.report.cause or "No verified cause.",
         f"Confidence: {p.report.confidence}",
@@ -189,6 +193,8 @@ def write_package(p, root):
         lines.extend(
             [
                 f"## {i}. {o.title}",
+                "Target: " + (o.target or p.report.signal.service),
+                "Proposed change: " + (o.proposed_change or o.title),
                 o.rationale,
                 f"Risk: {o.risk}",
                 o.impact,
@@ -198,7 +204,12 @@ def write_package(p, root):
                 "Evidence: " + ", ".join(o.refs),
             ]
         )
-    lines.extend(["## Outstanding checks", *p.next_checks, "## Evidence"])
+    lines.extend(["## Outstanding checks", *p.next_checks, "## Hypotheses"])
+    lines.extend(
+        f"- {h.assessment} / {h.explanation} ({', '.join(h.citations)})"
+        for h in p.report.hypotheses
+    )
+    lines.extend(["## Investigation trace", *p.report.trace, "## Evidence"])
     lines.extend(
         f"- {e.id} / {e.timestamp.isoformat()} / {e.source}: {json.dumps(e.record)}"
         for e in p.report.timeline

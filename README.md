@@ -1,5 +1,19 @@
 # LogForensics
 
+## Level 2 · Review a proposed change
+
+Extract the supplied source archive. From the extracted LogForensics directory, use Python 3.12 and uv.
+
+```sh
+uv sync --locked
+uv run python -m evals.benchmark
+uv run incident-agent desk --root outputs/judging
+```
+
+Open http://127.0.0.1:8765/ and select **02**. Compare the measured 720 MB with the current 512 MB limit and the previous 1024 MB limit. Open evidence E03. Request a revision with "Check downstream impact and rollback". Approve option 1 or reject the proposal. Both decisions terminate the thread. Export JSON and check that executed is false. The matching JSON, Markdown and replay are in outputs/judging/02/v2/. Select **07** for conflicting evidence. Use another root for a fresh session.
+
+The [Level 2 guide](docs/level2.md) describes the output fields, limitations and demo. Use the submitted archive to reproduce this revision. Older published branches differ.
+
 LogForensics investigates a local shipment pipeline and synthetic incident snapshots for the IITM FedEx SMART Center hackathon. Python 3.12 and uv are the tested setup.
 
 ## Milestone 7 · Reliability and benchmarks
@@ -70,7 +84,7 @@ The quickest way to see how it works is to compare two missing-column failures. 
 Use Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/). Run all commands from the repository root. The initial dependency sync needs internet access unless the packages are cached. No model credentials are required for the local demo.
 
 ```sh
-git clone --branch feat/milestone-3-investigation --single-branch https://github.com/Sricharan-Dhupati/LogForensics.git
+# Extract the submitted source archive first.
 cd LogForensics
 uv sync --locked
 uv run incident-agent demo --output outputs/schema
@@ -78,14 +92,6 @@ uv run incident-agent dashboard
 ```
 
 Open **`outputs/dashboard.html`** in a browser. It is a self-contained replay of the 14 numbered snapshots. The SQLite demo writes a separate report at `outputs/schema/report.md`.
-
-If you already cloned the repository, save your current changes before switching branches.
-
-```sh
-git fetch origin
-git switch feat/milestone-3-investigation
-uv sync --locked
-```
 
 ## Demo cases
 

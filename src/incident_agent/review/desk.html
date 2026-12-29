@@ -289,6 +289,13 @@
     #benchRows {max-height:240px;overflow:auto;}
     #benchRows p {margin:0;padding:8px 0;border-bottom:1px solid #dae5e3;}
     #benchRows .miss {color:#973813;}
+    #proposal {padding:14px 16px;border-left:4px solid #00765f;background:#eff8f6;margin:14px 0;}
+    #proposal p {margin:5px 0;}
+    #proposal strong {color:#056451;}
+    #reviewBoundary {font-weight:600;color:#076b59;}
+    #findings {padding-left:20px;}
+    .finding h1 {letter-spacing:-.025em;}
+    #classification {font-weight:600;color:#405a66;}
   </style>
   <header>
     <div class="flex">
@@ -356,7 +363,7 @@
           <h1 id="title"></h1>
           <span id="status"></span>
         </div>
-        <p id="cause"></p>
+        <div id="classification"></div><p id="cause"></p>
         <div class="muted" id="context"></div>
         <div id="usage"></div><p id="coverage"></p>
         <div id="impact">
@@ -372,7 +379,7 @@
               <h2>Compare recommendations</h2>
               <small>Risk level</small>
             </div>
-            <div id="choices"></div>
+            <div id="choices"></div><div id="proposal"></div>
             <div id="check" class="check"></div>
             <div id="refs" class="flex"></div>
             <dl id="fields"></dl>
@@ -384,7 +391,7 @@
         </article>
         <article>
           <section>
-            <h2>Engineer decision</h2>
+            <h2>Engineer decision</h2><p id="reviewBoundary">Proposal only · No changes executed</p>
             <p class="muted">
               Approval records your selection locally. It cannot deploy a
               change.
@@ -406,7 +413,7 @@
             </form>
           </section>
           <section>
-            <h2>Investigation trace</h2>
+            <h2>Hypotheses</h2><ul id="findings"></ul><h2>Investigation trace</h2>
             <details>
               <summary id="stepCount"></summary>
               <ol id="steps"></ol>
@@ -592,6 +599,9 @@
           record.scrollIntoView({block: "center"});
         };
       }
+      put("proposal","");
+      add($("proposal"),"strong",option.target || p.report.signal.service);
+      add($("proposal"),"p",option.proposed_change || option.title);
       put("check", "");
       add(
         $("check"),
@@ -645,6 +655,11 @@
           .replaceAll("_", " ")
           .replace(/^./, (c) => c.toUpperCase()),
       );
+      put("classification",r.incident.domain + " · " + r.incident.severity + " severity");
+      put("findings","");
+      for (const h of r.hypotheses) add($("findings"),"li",h.assessment+" · "+h.explanation+" "+h.citations.join(", "));
+      if (!r.hypotheses.length) add($("findings"),"li","No competing hypotheses recorded.");
+      put("reviewBoundary",p.status==="approved" ? "Option "+p.history.at(-1).option+" approved · No changes executed" : "Proposal only · No changes executed");
       put("cause", r.cause || "No verified cause. No remediation offered.");
       put("version", "Revision " + p.version);
       put("status", p.status === "pending" ? "Awaiting approval" : p.status);
