@@ -2,6 +2,10 @@
 
 LogForensics investigates a local shipment pipeline and synthetic incident snapshots for the IITM FedEx SMART Center hackathon. Python 3.12 and uv are the tested setup.
 
+## Milestone 6 · Investigate uploaded events
+
+Start the local desk with `uv run incident-agent desk`. Open **Import incident data** and preview [sorter.csv](examples/sorter.csv). Save the two candidates and compare a confirmed silent breach with a failure whose cause remains unknown. The [input guide](docs/imports.md) describes field mapping, limits and HTTP examples. Imported data uses local rules and stays on this computer.
+
 ## Milestone 5 · Incident workspace
 
 Run `uv sync --locked` and `uv run incident-agent desk`, then open http://127.0.0.1:8765/. For a fresh demo, pass a new directory with `--root outputs/new-demo`.

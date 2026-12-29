@@ -149,3 +149,20 @@ def test_planned_review_replay_and_local_isolation(desk, monkeypatch):
         assert client.getresponse().status == 404
     finally:
         client.close()
+
+
+def test_upload_preview_and_permissions(desk, tmp_path):
+    from pathlib import Path
+
+    data = {"format": "csv", "text": Path("examples/sorter.csv").read_text("utf-8-sig")}
+    assert request(desk, "/upload", data, token="bad").status == 403
+    preview = json.load(request(desk, "/upload", data))
+    assert not (tmp_path / "uploads").exists()
+    case = next(iter(preview["cases"]))
+    assert request(desk, f"/stream/{case}/local").status == 404
+    assert json.load(request(desk, "/upload", {**data, "save": True})) == preview
+    assert request(desk, f"/stream/{case}/gemini").status == 403
+    package = events(desk, f"/stream/{case}/local")[-1]["result"]
+    assert package["report"]["backend"] == "mock"
+    assert package["report"]["usage"]["model_calls"] == 0
+    assert package["report"]["incident"]["domain"] == "data quality"

@@ -272,6 +272,13 @@
     #links [aria-pressed=true] { outline:2px solid #07846c; outline-offset:-2px; }
     #usage { margin-top:8px; font-size:14px; }
     #mode { color:#076b59; }
+    #importer { background:white; padding:14px 18px; border-radius:10px; margin-bottom:18px; }
+    #importer input { max-width:100%; }
+    #mapping { display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0; }
+    #mapping input { display:block;width:100%;padding:8px;border:1px solid #bacacb;border-radius:6px; }
+    #preview { overflow-wrap:anywhere;white-space:pre-line; }
+    #save { background:#076b59;color:white; }
+    #case { max-width:min(480px,75vw); }
   </style>
   <header>
     <div class="flex">
@@ -287,6 +294,20 @@
     <small>Advisory only / Local session</small>
   </header>
   <main>
+    <details id="importer">
+      <summary>Import incident data</summary>
+      <p>Choose a UTF-8 CSV, JSON, JSONL or key=value log up to 1 MiB. Processing stays local. Use sanitized data.</p>
+      <div class="flex">
+        <input type="file" id="file" aria-label="Event file" accept=".csv,.json,.jsonl,.log">
+        <button id="inspect">Preview incidents</button>
+      </div>
+      <details><summary>Map columns manually</summary>
+        <p>Enter exact column names. Leave blank for automatic matching. Each service and run ID needs one run with a timestamp including its time zone and a state or HTTP status.</p>
+        <div id="mapping"></div>
+      </details>
+      <p role="status" id="preview"></p>
+      <button id="save" hidden>Save and investigate</button>
+    </details>
     <div class="row">
       <div class="flex">
         <label for="case">Incident</label
@@ -313,7 +334,7 @@
         </div>
         <p id="cause"></p>
         <div class="muted" id="context"></div>
-        <div id="usage"></div>
+        <div id="usage"></div><p id="coverage"></p>
         <div id="impact">
           <div class="row"><h2>Dependency impact</h2><small id="reach"></small></div>
           <div id="links"></div>
@@ -389,6 +410,7 @@
     const queues = {local: __SAVED__, gemini: __LIVE__};
     let mode = "local";
     function modeLabel() {
+      $("mode").hidden = $("case").value.startsWith("u");
       put("mode", mode === "gemini" ? "Back to local" :
         queues.gemini[$("case").value] ? "Open Gemini review" : "Run with Gemini");
     }
@@ -403,15 +425,70 @@
       }
       put("queue", (mode === "gemini" ? "Gemini queue · " : "Local queue · ") + Object.entries(counts).map(([k,v]) => v + " " + k).join("   ·   "));
     }
-    for (let key of __CASES__) {
+    function addCase(key,label) {
       let o = add(
         $("case"),
         "option",
-        key === "demo" ? "Demo · Schema drift" : "Case " + key,
+        label || (key === "demo" ? "Demo · Schema drift" : key.startsWith("u") ? "Upload " + key.slice(1,9) : "Case " + key),
       );
       o.value = key;
       o.dataset.label = o.textContent;
     }
+    for (const key of __CASES__) addCase(key);
+    for (const field of "ts service run_id type state status trace target metric value limit operator upstream downstream before after".split(" ")) {
+      const label = add($("mapping"), "label", field);
+      const input = add(label, "input", "");
+      input.name = field;
+      input.placeholder = "Auto";
+    }
+    let draft;
+    $("importer").oninput = () => {
+      draft = null;
+      $("save").hidden = true;
+      put("preview", "");
+    };
+    async function upload(save) {
+      const file = $("file").files[0];
+      $("content").inert = $("case").disabled = $("mode").disabled = true;
+      const controls = $("importer").querySelectorAll("button,input");
+      controls.forEach(c => c.disabled = true);
+      $("save").hidden = true;
+      try {
+        if (!file || file.size > 1048576) throw Error("Choose a file up to 1 MiB.");
+        if (!save) {
+          const mapping = {};
+          for (const input of $("mapping").querySelectorAll("input"))
+            if (input.value.trim()) mapping[input.name] = input.value.trim();
+          draft = {mapping, format:file.name.split(".").pop().toLowerCase(),
+            text:new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer())};
+        }
+        const response = await fetch("/upload", {method:"POST",
+          headers:{"X-Review":"__TOKEN__", "Content-Type":"application/json"},
+          body:JSON.stringify({...draft,save})});
+        if (response.status === 413) throw Error("Encoded file too large.");
+        const result = await response.json();
+        if (!response.ok) throw Error(result.error || "Import failed.");
+        const ids = Object.keys(result.cases);
+        put("preview", [result.rows+" records · "+ids.length+" candidates · "+result.skipped+
+          " groups skipped · "+result.late+" late records excluded",
+          Object.entries(result.mapping).map(([k,v]) => k+" ← "+v).join(" · "),
+          ...Object.values(result.cases)].join("\n"));
+        if (!save) { $("save").hidden = !ids.length; return; }
+        for (const key of ids) {
+          if (![...$("case").options].some(o=>o.value===key)) addCase(key,result.cases[key]);
+        }
+        $("case").value = ids[0];
+        $("importer").open = false;
+        $("case").onchange();
+      } catch (e) { put("preview", e.message); }
+      finally {
+        controls.forEach(c => c.disabled = false);
+        $("content").inert = false;
+        if (!$("importer").inert) $("case").disabled = $("mode").disabled = false;
+      }
+    }
+    $("inspect").onclick = () => upload(false);
+    $("save").onclick = () => upload(true);
     function choose(i) {
       index = i;
       let option = p.options[i];
@@ -510,6 +587,8 @@
       put("next", "");
       for (let n of p.next_checks)
         add($("next"), "p", "Review needed · " + n).className = "muted";
+      put("coverage", r.incident.status + " · Evidence from " + r.timeline.map(e=>e.source).join(", ")
+        + (r.missing.length ? " · Still needed — " + r.missing.join(" / ") : ""));
       impact(r);
       const u = r.usage;
       const fallback = r.trace.some(line => /fallback/i.test(line));
@@ -559,6 +638,7 @@
       $("content").hidden = true;
       $("activity").open = true;
       $("replay").removeAttribute("href");
+      $("importer").inert = true;
       $("mode").disabled = $("case").disabled = $("export").disabled = true;
       p = null;
       try {
@@ -600,6 +680,7 @@
         put("progress", "Review unavailable");
         p = null;
       } finally {
+        $("importer").inert = false;
         $("case").disabled = $("mode").disabled = false;
         $("export").disabled = !p;
         modeLabel();

@@ -1,0 +1,9 @@
+timestamp,app,job_id,kind,result,metric_name,observed,op,threshold,producer,consumer
+2026-12-01T09:00:00Z,sorter,b17,contract,,valid_pct,,min,98,,
+2026-12-01T09:01:00Z,sorter,b17,edge,,,,,,sorter,dispatch
+2026-12-01T09:02:00Z,sorter,b17,edge,,,,,,dispatch,eta
+2026-12-01T09:03:00Z,sorter,b17,measurement,,valid_pct,89,,,,
+2026-12-01T09:04:00Z,sorter,b17,run,success,valid_pct,89,,,,
+2026-12-01T09:05:00Z,sorter,b17,contract,,valid_pct,,min,85,,
+2026-12-01T09:06:00Z,sorter,b18,run,failed,,,,,,
+2026-12-01T09:07:00Z,sorter,b19,run,success,,,,,,

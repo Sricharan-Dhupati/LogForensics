@@ -7,11 +7,13 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from incident_agent.config import Settings
+from incident_agent.connectors.uploads import Invalid, ingest, uploads
 from incident_agent.review.workflow import Decision, review, saved_reviews
 
 
 def create_server(root, port):
     cases = ["demo", *sorted(p.stem for p in Path("scenarios").glob("*.json") if p.stem.isdigit())]
+    cases.extend(uploads(root))
     page = Path(__file__).with_name("desk.html").read_text(encoding="utf-8")
 
     live_root = Path(root) / "gemini"
@@ -82,7 +84,9 @@ def create_server(root, port):
                     .replace("__SAVED__", json.dumps(saved_reviews(root, cases))),
                     "text/html",
                 )
-            replay = re.fullmatch("/replay/(demo|[0-9]+)/([1-9][0-9]*)(/gemini)?", self.path)
+            replay = re.fullmatch(
+                "/replay/(demo|[0-9]+|u[a-f0-9]{20})/([1-9][0-9]*)(/gemini)?", self.path
+            )
             if replay and not write and replay[1] in cases:
                 path = (
                     (live_root if replay[3] else Path(root))
@@ -99,12 +103,15 @@ def create_server(root, port):
                     ),
                     "text/html",
                 )
-            matched = re.fullmatch("/api/(demo|[0-9]+)", self.path)
+            matched = re.fullmatch("/api/(demo|[0-9]+|u[a-f0-9]{20})", self.path)
             stream = (
-                re.fullmatch("/stream/(demo|[0-9]+)/(local|gemini)", self.path) if write else None
+                re.fullmatch("/stream/(demo|[0-9]+|u[a-f0-9]{20})/(local|gemini)", self.path)
+                if write
+                else None
             )
             matched = stream or matched
-            if not matched or matched[1] not in cases:
+            upload = write and self.path == "/upload"
+            if not upload and (not matched or matched[1] not in cases):
                 return self.send(404)
             choice = None
             try:
@@ -116,6 +123,17 @@ def create_server(root, port):
                     ):
                         return self.send(403)
                     size = int(self.headers.get("Content-Length", "0"))
+                    if upload:
+                        if not 0 < size <= 3 * 1048576:
+                            return self.send(413)
+                        try:
+                            preview = ingest(self.rfile.read(size), root)
+                        except Invalid as exc:
+                            return self.send(400, json.dumps({"error": str(exc)}))
+                        cases.extend(c for c in uploads(root) if c not in cases)
+                        return self.send(200, json.dumps(preview))
+                    if stream and stream[1].startswith("u") and stream[2] == "gemini":
+                        return self.send(403)
                     if not 0 < size <= 8192:
                         return self.send(400)
                     body = self.rfile.read(size)
