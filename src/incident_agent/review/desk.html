@@ -513,7 +513,8 @@
       impact(r);
       const u = r.usage;
       const fallback = r.trace.some(line => /fallback/i.test(line));
-      put("usage", (fallback ? "Local fallback used · " : "") + u.calls + " tool calls · "
+      const restriction = r.trace.find(line => line === "Gemini free tier unavailable for this project");
+      put("usage", (restriction ? restriction + " · " : "") + (fallback ? "Local fallback used · " : "") + u.calls + " tool calls · "
         + u.model_calls + " model calls · " + (u.tokens ?? "unknown") + " tokens");
       queues[mode][p.case] = {status: p.status, version: p.version};
       updateQueue();

@@ -40,7 +40,7 @@ def investigate(
     http = getattr(connector, "http", False)
     circuit_open = False
 
-    def fallback(exc):
+    def fallback(exc, trace):
         # Never forward exception messages, URLs or provider payloads.
         reason = {
             429: "Rate or quota limit",
@@ -48,6 +48,12 @@ def investigate(
             503: "Service unavailable",
             504: "Planner timed out",
         }.get(getattr(exc, "code", None), "Planner unavailable")
+        if (
+            getattr(exc, "code", None) == 403
+            and "free tier is not available" in str(getattr(exc, "message", "")).lower()
+        ):
+            reason = "Gemini free tier unavailable for this project"
+            trace.append(reason)
         emit("Fallback", reason + " · using local rules")
 
     def collect(state, names):
@@ -152,7 +158,7 @@ def investigate(
                     ].record.get("columns")
                 choices = planner.choose(available, context, u)
             except Exception as exc:
-                fallback(exc)
+                fallback(exc, trace)
                 circuit_open = True
                 u.tokens = None
                 trace.append("Planner error: " + type(exc).__name__ + "; using local selection")
@@ -205,7 +211,7 @@ def investigate(
                     ideas.append(mask(idea))
                     trace.append("Proposed: " + ideas[-1])
             except Exception as exc:
-                fallback(exc)
+                fallback(exc, trace)
                 circuit_open = True
                 u.tokens = None
                 trace.append(type(exc).__name__)

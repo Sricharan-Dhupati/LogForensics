@@ -46,6 +46,12 @@ def events(desk, path, payload=None):
 def test_stream_precedes_planner_and_handles_failure(desk, monkeypatch):
     from incident_agent.core import llm
 
+    class RestrictedProject(Exception):
+        code = 403
+        message = (
+            "The Gemini API free tier is not available for this project. private-provider-error"
+        )
+
     release = threading.Event()
     closed = []
 
@@ -56,7 +62,7 @@ def test_stream_precedes_planner_and_handles_failure(desk, monkeypatch):
         def choose(self, available, context, usage):
             usage.model_calls += 1
             release.wait(8)
-            raise RuntimeError("private-provider-error")
+            raise RestrictedProject("private-provider-error")
 
         def close(self):
             closed.append(True)
@@ -72,7 +78,10 @@ def test_stream_precedes_planner_and_handles_failure(desk, monkeypatch):
             release.set()
         rest = [json.loads(line) for line in response]
     assert closed == [True]
-    assert any(e.get("stage") == "Fallback" for e in rest)
+    assert any(
+        e.get("stage") == "Fallback" and "free tier unavailable" in e["detail"] for e in rest
+    )
+    assert "Gemini free tier unavailable for this project" in rest[-1]["result"]["report"]["trace"]
     assert "private-provider-error" not in json.dumps(rest)
     assert rest[-1]["result"]["report"]["usage"]["model_calls"] == 1
     assert events(desk, "/stream/02/gemini")[0]["stage"] == "Resume"
