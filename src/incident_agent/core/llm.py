@@ -1,6 +1,9 @@
 """Bounded planner. No raw log, SQL, identifiers or credentials go to the model."""
 
 import json
+import time
+
+import httpx
 
 from incident_agent.core.models import Contract, Tool
 
@@ -31,12 +34,26 @@ class Gemini:
         if not settings.GEMINI_API_KEY:
             raise ValueError("Gemini requires GEMINI_API_KEY")
         self.client = genai.Client(
-            api_key=settings.GEMINI_API_KEY.get_secret_value(), http_options={"timeout": 15000}
+            api_key=settings.GEMINI_API_KEY.get_secret_value(),
+            http_options={"timeout": settings.IA_TIMEOUT_MS, "retry_options": {"attempts": 1}},
         )
         self.settings = settings
 
     def choose(self, available, kind, usage):
         usage.model_calls += 1
+        for attempt in range(self.settings.IA_RETRIES + 1):
+            try:
+                return self._request(available, kind, usage)
+            except Exception as exc:
+                transient = isinstance(exc, (httpx.TimeoutException, TimeoutError)) or getattr(
+                    exc, "code", None
+                ) in (500, 502, 503, 504)
+                if not transient or attempt >= self.settings.IA_RETRIES:
+                    raise
+                usage.retries += 1
+                time.sleep(0.5 * 2**attempt)
+
+    def _request(self, available, kind, usage):
         metric = "measurements" in kind
         schema = (InvestigationPlan if metric else Plan).model_json_schema()
         self.idea = None

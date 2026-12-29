@@ -9,7 +9,7 @@ from incident_agent.connectors.fixtures import Fixture
 from incident_agent.connectors.local import Local
 from incident_agent.core.llm import Gemini
 from incident_agent.core.store import save
-from incident_agent.graph.build import investigate
+from incident_agent.graph.build import PlannerUnavailable, investigate
 
 app = typer.Typer(no_args_is_help=True)
 
@@ -55,6 +55,8 @@ def run(signal, source, output, live):
     planner = Gemini(settings) if live else None
     try:
         report = investigate(signal, source, settings, planner)
+    except PlannerUnavailable as exc:
+        raise typer.BadParameter(str(exc)) from None
     finally:
         if planner:
             planner.close()

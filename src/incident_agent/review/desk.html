@@ -279,6 +279,16 @@
     #preview { overflow-wrap:anywhere;white-space:pre-line; }
     #save { background:#076b59;color:white; }
     #case { max-width:min(480px,75vw); }
+    #bench { background:white; padding:14px 18px; border-radius:10px; margin-bottom:14px; }
+    #bench table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+    #bench td,#bench th { white-space:nowrap;text-align:right;padding:9px;border-bottom:1px solid #dae5e3; }
+    #bench td:first-child,#bench th:first-child { text-align:left; }
+    #bench th { color:#32555b; background:#eef5f3; }
+    #bench .selected { background:#e2f8ef; }
+    #bench meter { accent-color:#07765a; width:82px; margin-right:8px; }
+    #benchRows {max-height:240px;overflow:auto;}
+    #benchRows p {margin:0;padding:8px 0;border-bottom:1px solid #dae5e3;}
+    #benchRows .miss {color:#973813;}
   </style>
   <header>
     <div class="flex">
@@ -294,6 +304,20 @@
     <small>Advisory only / Local session</small>
   </header>
   <main>
+    <details id="bench">
+      <summary>Benchmark results</summary>
+      <p id="benchInfo" role="status"></p>
+      <div id="benchData" hidden>
+        <div style="overflow:auto"><table aria-label="Benchmark comparison" id="summary"></table></div>
+        <p class="muted">Compare sample rows on identical cases. Cause accuracy counts diagnosable incidents only. P95 is the 95th percentile of elapsed time.</p>
+        <div class="flex">
+          <select id="group" aria-label="Benchmark group"></select>
+          <label><input type="checkbox" id="misses"> Failures only</label>
+        </div>
+        <p id="totals"></p>
+        <div id="benchRows"></div>
+      </div>
+    </details>
     <details id="importer">
       <summary>Import incident data</summary>
       <p>Choose a UTF-8 CSV, JSON, JSONL or key=value log up to 1 MiB. Processing stays local. Use sanitized data.</p>
@@ -441,6 +465,62 @@
       input.name = field;
       input.placeholder = "Auto";
     }
+    let benchmark;
+    function drawScores(){
+      const key=$("group").value;
+      const totals=benchmark.summary[key];
+      const rows=benchmark.groups[key];
+      put("summary","");
+      const header=add($("summary"),"tr","");
+      for(const col of ["Method","Passed","Precision","Recall","Cause","Valid refs","False positives","P95 ms"])
+        add(header,"th",col);
+      for(const [name,m] of Object.entries(benchmark.summary)){
+        const row=add($("summary"),"tr","");
+        if(name===key)row.className="selected";
+        add(row,"td",name);
+        const cell=add(row,"td","");
+        const meter=add(cell,"meter","");
+        meter.max=m.n; meter.value=m.passed;
+        add(cell,"span",m.passed+"/"+m.n);
+        for(const v of [m.precision,m.recall,m.cause_accuracy,m.valid_refs])
+          add(row,"td",v==null?"—":v+"%");
+        add(row,"td",m.false_positives);
+        add(row,"td",m.p95_ms);
+      }
+      const stats=[totals.errors+" errors",totals.p50_ms+" ms median"];
+      if(totals.tools!=null)stats.push(totals.tools+" tools",totals.model_calls+" model calls",
+        totals.retries+" retries",(totals.tokens??"Unknown")+" tokens",
+        totals.estimated_usd==null?"Cost unavailable":"Estimated $"+totals.estimated_usd.toFixed(6),
+        totals.unsupported+" unsupported recommendations");
+      put("totals",stats.join(" · "));
+      put("benchRows","");
+      for(const r of rows){
+        if(r.pass && $("misses").checked)continue;
+        const why=r.error || (r.detected!==r.expected.incident?(r.detected?"False alarm":"Missed incident"):
+          !r.correct && r.mode!=="keyword"?"Cause mismatch":"Evidence or recommendation mismatch");
+        const line=add($("benchRows"),"p","");
+        add(line,"b",r.case);
+        add(line,"span"," · "+(r.pass?"Passed":why)+" · "+r.ms+" ms");
+        if(!r.pass)line.className="miss";
+      }
+      if(!$("benchRows").children.length)put("benchRows","No failures in this group.");
+    }
+    $("group").onchange=$("misses").onchange=drawScores;
+    $("bench").ontoggle=async()=>{
+      if(!$("bench").open)return;
+      $("benchData").hidden=true;
+      try{
+        const response=await fetch("/benchmarks");
+        if(!response.ok)throw Error();
+        benchmark=await response.json();
+        put("benchInfo","Synthetic evaluation · "+(benchmark.model||"Offline only"));
+        put("group","");
+        for(const key of Object.keys(benchmark.groups))add($("group"),"option",key);
+        $("group").value="offline";
+        drawScores();
+        $("benchData").hidden=false;
+      }catch{put("benchInfo","Run uv run python -m evals.benchmark from the project folder, then reopen this panel.");}
+    };
     let draft;
     $("importer").oninput = () => {
       draft = null;
@@ -594,7 +674,7 @@
       const fallback = r.trace.some(line => /fallback/i.test(line));
       const restriction = r.trace.find(line => line === "Gemini free tier unavailable for this project");
       put("usage", (restriction ? restriction + " · " : "") + (fallback ? "Local fallback used · " : "") + u.calls + " tool calls · "
-        + u.model_calls + " model calls · " + (u.tokens ?? "unknown") + " tokens");
+        + u.model_calls + " model calls · " + (u.tokens ?? "unknown") + " tokens · " + (u.retries ?? 0) + " retries · " + (u.latency_ms ?? 0) + " ms" + (u.estimated_usd == null ? "" : " · est. $" + u.estimated_usd.toFixed(6)));
       queues[mode][p.case] = {status: p.status, version: p.version};
       updateQueue();
       put("steps", "");

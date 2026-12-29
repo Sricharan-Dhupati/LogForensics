@@ -1,3 +1,4 @@
+from time import perf_counter
 from typing import TypedDict
 
 import networkx as nx
@@ -18,6 +19,10 @@ from incident_agent.core.rules import DOMAINS, assess, diagnose_metrics
 from incident_agent.core.verify import compare
 
 
+class PlannerUnavailable(RuntimeError):
+    pass
+
+
 class State(TypedDict, total=False):
     ideas: list[str]
     available: list[str]
@@ -30,6 +35,8 @@ class State(TypedDict, total=False):
 def investigate(
     signal: Signal, connector: Connector, settings, planner=None, *, emit=lambda stage, detail: None
 ) -> Diagnosis:
+    start = perf_counter()
+    strict = bool(planner and getattr(settings, "IA_STRICT", False))
     if settings.IA_LLM == "gemini" and planner is None:
         raise ValueError("Missing live planner")
 
@@ -54,6 +61,8 @@ def investigate(
         ):
             reason = "Gemini free tier unavailable for this project"
             trace.append(reason)
+        if strict:
+            raise PlannerUnavailable(reason + " · strict planning stopped") from None
         emit("Fallback", reason + " · using local rules")
 
     def collect(state, names):
@@ -169,8 +178,12 @@ def investigate(
         )
         valid = [x for x in choices if x in available]
         if planner and not valid:
+            if strict:
+                raise PlannerUnavailable("No valid planner choices")
             trace.append("No valid planner choices; local fallback")
-        names = list(dict.fromkeys(valid + [x for x in order if x in available]))[:2]
+        names = list(
+            dict.fromkeys(valid + ([] if strict else [x for x in order if x in available]))
+        )[:2]
         return collect({**state, "usage": u, "trace": trace}, names)
 
     def gather_metrics(state, u, available, trace):
@@ -216,8 +229,12 @@ def investigate(
                 u.tokens = None
                 trace.append(type(exc).__name__)
             if not valid:
+                if strict:
+                    raise PlannerUnavailable("No valid planner choices")
                 trace.append("Planner fallback")
-        names = list(dict.fromkeys(valid + [x for x in order if x in available]))[:2]
+        names = list(
+            dict.fromkeys(valid + ([] if strict else [x for x in order if x in available]))
+        )[:2]
         if checks and "deployment" in names and len(names) > 1:
             names.remove("deployment")
         if not names:
@@ -382,6 +399,14 @@ def investigate(
     safe_signal = signal.model_copy(
         update={"service": mask(signal.service), "run_id": mask(signal.run_id)}
     )
+    leads = matches(terms)
+    usage = report.usage
+    usage.latency_ms = round((perf_counter() - start) * 1000, 3)
+    rate = getattr(settings, "IA_USD_PER_MILLION", None)
+    if not usage.model_calls:
+        usage.estimated_usd = 0
+    elif rate is not None and usage.tokens is not None and not usage.retries:
+        usage.estimated_usd = usage.tokens * rate / 1_000_000
     return report.model_copy(
-        update={"leads": matches(terms), "signal": safe_signal, "chain": mask(report.chain)}
+        update={"leads": leads, "signal": safe_signal, "chain": mask(report.chain)}
     )

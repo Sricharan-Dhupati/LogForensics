@@ -1,3 +1,7 @@
+# Milestone 7 · Reliability and benchmarks
+
+Run `uv run python -m evals.benchmark`, then open **Benchmark results** in the local desk. Add `--live` for the three-case strict Gemini comparison. See [benchmark methodology, measurements and retry controls](docs/benchmark.md).
+
 # Milestone 6 · Investigate uploaded events
 
 Start the local desk with `uv run incident-agent desk`. Open **Import incident data** and preview [sorter.csv](examples/sorter.csv). Save the two candidates and compare a confirmed silent breach with a failure whose cause remains unknown. The [input guide](docs/imports.md) describes field mapping, limits and HTTP examples. Imported data uses local rules and stays on this computer.

@@ -51,6 +51,9 @@ class UsageMetrics(BaseModel):
     calls: int = 0
     iterations: int = 0
     model_calls: int = 0
+    retries: int = 0
+    latency_ms: float = 0
+    estimated_usd: float | None = None
     tokens: int | None = 0
 
 

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from incident_agent.config import Settings
 from incident_agent.connectors.uploads import Invalid, ingest, uploads
+from incident_agent.graph.build import PlannerUnavailable
 from incident_agent.review.workflow import Decision, review, saved_reviews
 
 
@@ -16,7 +17,7 @@ def create_server(root, port):
     cases.extend(uploads(root))
     page = Path(__file__).with_name("desk.html").read_text(encoding="utf-8")
 
-    live_root = Path(root) / "gemini"
+    live_root = Path(root) / ("gemini-strict" if Settings().IA_STRICT else "gemini")
 
     class Handler(BaseHTTPRequestHandler):
         def send(self, status, body="", kind="application/json"):
@@ -64,6 +65,8 @@ def create_server(root, port):
                 ):
                     return send_line(error="Set GEMINI_API_KEY on the server or use local rules.")
                 result = review(case, folder, choice, live=live, emit=emit)
+            except PlannerUnavailable as exc:
+                return send_line(error=str(exc))
             except (ValueError, TypeError):
                 return send_line(error="Review unavailable or outdated. Reload the saved case.")
             except Exception:
@@ -75,6 +78,11 @@ def create_server(root, port):
         def route(self, write=False):
             if "http://" + self.headers.get("Host", "") != server.origin:
                 return self.send(403)
+            if not write and self.path == "/benchmarks":
+                path = Path("outputs/benchmarks.json")
+                if not path.is_file():
+                    return self.send(404)
+                return self.send(200, path.read_text(encoding="utf8"))
             if not write and self.path == "/":
                 return self.send(
                     200,
