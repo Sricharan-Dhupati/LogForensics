@@ -1,5 +1,9 @@
 # LogForensics
 
+## Milestone 10B · Enterprise evidence
+
+[Configure read-only Kubernetes, Prometheus and GitHub checks](docs/milestone10b.md) for recent uploaded incidents. The desk provides conditional remediation advice and exportable evidence. Operational changes require separate approval.
+
 ## Milestone 10A · Context-aware detection
 
 [Evaluation, limits and reproduction](docs/milestone10a.md) covers six log formats, configurable correlation, template grouping and local review. On 94,000 held-out BGL lines, false positives fell from 6,824 to 41 with unchanged recall. Thunderbird still produced 33 false positives. Raw alerts remain unverified and cannot authorize changes.

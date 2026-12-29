@@ -373,6 +373,12 @@
           <div id="neighbors" class="muted"></div>
         </div>
       </section>
+      <section id="enterprise" hidden>
+        <div class="row"><h2>Enterprise evidence</h2>
+          <button id="enrich">Check live health</button></div>
+        <p class="muted">Read-only · Uses the service mapping on this desk. No changes or approvals.</p>
+        <div id="health" role="status"></div>
+      </section>
       <div class="grid">
         <article>
           <section id="advice">
@@ -656,7 +662,42 @@
         node(row, to);
       }
     }
+    $("enrich").onclick = async () => {
+      const active=p;
+      $("enrich").disabled=true;
+      delete active.enterprise;
+      put("health","Checking mapped sources…");
+      try {
+        const response=await fetch("/enterprise/"+active.case,{
+          method:"POST",headers:{"Content-Type":"application/json","X-Review":"__TOKEN__"},body:"{}"
+        });
+        if (!response.ok) throw Error();
+        const result=await response.json();
+        if (active!==p) return;
+        active.enterprise=result;
+        const box=$("health");
+        put("health","");
+        if(result.target) add(box,"p",result.target+" · "+result.repository+" · "+result.checked_at);
+        for (const [name,item] of Object.entries(result.evidence)){
+          let text=name+" · "+item.status;
+          if (name==="kubernetes" && item.desired) text+=" · "+item.available+"/"+item.desired+" available"+(item.stalled?" · rollout stalled":"");
+          if (name==="prometheus" && item.status==="verified") text+=" · "+(item.error_ratio*100).toFixed(2)+"% errors · threshold "+(result.threshold*100).toFixed(2)+"%";
+          if (item.commit) text+=" · "+item.commit.slice(0,12);
+          add(box,"p",text);
+        }
+        if(result.check) add(box,"p","Withheld · "+result.check);
+        else {
+          add(box,"h3","High risk · Advisory only");
+          for(const [label,key] of [["Proposal","action"],["Before changing","prerequisite"],["Validate","validation"],["Rollback","rollback"],["Approval","approval"]])
+            add(box,"p",label+" · "+result[key]);
+        }
+      } catch {
+        if(active===p) put("health","Unavailable. Verify enterprise.json and reload the saved upload.");
+      } finally { $("enrich").disabled=false; }
+    };
     function render() {
+      $("enterprise").hidden=!p.case.startsWith("u");
+      put("health","");
       const r = p.report;
       $("replay").href = "/replay/" + p.case + "/" + p.version + (mode === "gemini" ? "/gemini" : "");
       put(

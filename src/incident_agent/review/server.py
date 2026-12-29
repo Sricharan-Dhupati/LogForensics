@@ -7,8 +7,10 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from incident_agent.config import Settings
+from incident_agent.connectors.enterprise import targets
 from incident_agent.connectors.uploads import Invalid, ingest, uploads
 from incident_agent.graph.build import PlannerUnavailable
+from incident_agent.review.enterprise import investigate_upload
 from incident_agent.review.workflow import Decision, review, saved_reviews
 
 
@@ -117,7 +119,8 @@ def create_server(root, port):
                 if write
                 else None
             )
-            matched = stream or matched
+            enterprise = re.fullmatch("/enterprise/(u[a-f0-9]{20})", self.path) if write else None
+            matched = enterprise or stream or matched
             upload = write and self.path == "/upload"
             if not upload and (not matched or matched[1] not in cases):
                 return self.send(404)
@@ -145,6 +148,14 @@ def create_server(root, port):
                     if not 0 < size <= 8192:
                         return self.send(400)
                     body = self.rfile.read(size)
+                    if enterprise:
+                        if json.loads(body) != {}:
+                            return self.send(400)
+                        try:
+                            advice = investigate_upload(root, enterprise[1], targets())
+                        except (OSError, ValueError):
+                            return self.send(409)
+                        return self.send(200, json.dumps(advice))
                     if not stream or json.loads(body) != {}:
                         choice = Decision.model_validate_json(body)
                     if stream:

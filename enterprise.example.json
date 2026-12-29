@@ -1,0 +1,12 @@
+{
+  "checkout": {
+    "kubernetes": "https://cluster.example.org:6443",
+    "prometheus": "https://metrics.example.org",
+    "github": "https://api.github.com",
+    "namespace": "prod",
+    "deployment": "checkout",
+    "repository": "example/shop",
+    "metric": "service:http_5xx_ratio:rate5m",
+    "threshold": 0.05
+  }
+}
