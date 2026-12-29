@@ -232,9 +232,18 @@ def ingest(body, root):
         text = req["text"].lstrip("\ufeff")
         if len(text.encode()) > 1048576:
             raise Invalid("File exceeds 1 MiB.")
-        rows = parse(text, req["format"])
-        mapping = fields(rows, req.get("mapping", {}))
-        results, skipped, late = normalize(rows, mapping)
+        from incident_agent.connectors.rawlogs import scan
+
+        raw = scan(text) if req["format"] == "log" and not re.match(r"\s*[^\s=]+=", text) else None
+        if raw:
+            results = raw.pop("results")
+            skipped = late = 0
+            rows = text.splitlines()
+            mapping = {}
+        else:
+            rows = parse(text, req["format"])
+            mapping = fields(rows, req.get("mapping", {}))
+            results, skipped, late = normalize(rows, mapping)
         labels = {}
         for case, payload in results.items():
             signal = json.loads(payload)["signal"]
@@ -247,7 +256,9 @@ def ingest(body, root):
                 tmp = path.with_suffix(".tmp")
                 tmp.write_text(payload, encoding="utf8")
                 tmp.replace(path)
-        return dict(mapping=mapping, cases=labels, rows=len(rows), skipped=skipped, late=late)
+        return dict(
+            raw=raw, mapping=mapping, cases=labels, rows=len(rows), skipped=skipped, late=late
+        )
     except Invalid:
         raise
     except (

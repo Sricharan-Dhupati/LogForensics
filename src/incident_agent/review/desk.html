@@ -327,7 +327,7 @@
     </details>
     <details id="importer">
       <summary>Import incident data</summary>
-      <p>Choose a UTF-8 CSV, JSON, JSONL or key=value log up to 1 MiB. Processing stays local. Use sanitized data.</p>
+      <p>Choose a UTF-8 CSV, JSON, JSONL or log (key=value, BGL, Spark, HDFS, OpenStack) up to 1 MiB. Processing stays local. Use sanitized data.</p>
       <div class="flex">
         <input type="file" id="file" aria-label="Event file" accept=".csv,.json,.jsonl,.log">
         <button id="inspect">Preview incidents</button>
@@ -560,6 +560,12 @@
           " groups skipped · "+result.late+" late records excluded",
           Object.entries(result.mapping).map(([k,v]) => k+" ← "+v).join(" · "),
           ...Object.values(result.cases)].join("\n"));
+        if (result.raw) {
+          const a=result.raw;
+          put("preview",[a.format+" · "+a.parsed+" parsed · "+a.unparsed+" unparsed · "+a.alerts+" flagged lines · "+ids.length+" groups",
+            "Grouped by component, severity and signal. These are unverified alerts. "+(a.format==="BGL"?"":"UTC assumed."),
+            ...Object.values(result.cases)].join("\n"));
+        }
         if (!save) { $("save").hidden = !ids.length; return; }
         for (const key of ids) {
           if (![...$("case").options].some(o=>o.value===key)) addCase(key,result.cases[key]);

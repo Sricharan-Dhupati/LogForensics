@@ -1,5 +1,9 @@
 # LogForensics
 
+## Milestone 9 · External log evaluation
+
+See [Loghub results and reproduction steps](docs/loghub.md). The desk reads four additional raw log formats as unverified alerts. No model calls or remediation are allowed for these groups.
+
 ## Level 2 · Review a proposed change
 
 Extract the supplied source archive. From the extracted LogForensics directory, use Python 3.12 and uv.
