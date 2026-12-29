@@ -234,7 +234,14 @@ def ingest(body, root):
             raise Invalid("File exceeds 1 MiB.")
         from incident_agent.connectors.rawlogs import scan
 
-        raw = scan(text) if req["format"] == "log" and not re.match(r"\s*[^\s=]+=", text) else None
+        window = req.get("window", 120)
+        if type(window) is not int or not 1 <= window <= 3600:
+            raise Invalid("Window must be 1 to 3600 seconds.")
+        raw = (
+            scan(text, window=window)
+            if req["format"] == "log" and not re.match(r"\s*[^\s=]+=", text)
+            else None
+        )
         if raw:
             results = raw.pop("results")
             skipped = late = 0
@@ -257,7 +264,13 @@ def ingest(body, root):
                 tmp.write_text(payload, encoding="utf8")
                 tmp.replace(path)
         return dict(
-            raw=raw, mapping=mapping, cases=labels, rows=len(rows), skipped=skipped, late=late
+            detection=raw.pop("detection") if raw else None,
+            raw=raw,
+            mapping=mapping,
+            cases=labels,
+            rows=len(rows),
+            skipped=skipped,
+            late=late,
         )
     except Invalid:
         raise

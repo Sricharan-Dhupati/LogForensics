@@ -3,9 +3,9 @@
 import hashlib
 import json
 import re
-from collections import defaultdict
 from datetime import datetime, timezone
 
+from incident_agent.connectors.detection import Event, detect
 from incident_agent.connectors.fixtures import Fixture
 
 LEVEL = (
@@ -25,18 +25,35 @@ FORMATS = {
         "%Y-%m-%d %H:%M:%S.%f",
     ),
 }
-FAULT = re.compile(
-    r"\b(error|failed|failure|fatal|panic|timeout|exception|denied|out of memory|data storage interrupt)\b",
-    re.I,
+
+FORMATS.update(
+    {
+        "Thunderbird": (
+            re.compile(
+                r"\S+ (\d{10}) \S+ \S+ \w{3}\s+\d+ \d\d:\d\d:\d\d \S+\s+([^\s:\[]+)(?:\[\d+\])?:?\s*(.*)"
+            ),
+            None,
+        ),
+        "Apache": (re.compile(r"\[([^\]]+)\] \[(\w+)\] (.*)"), "%a %b %d %H:%M:%S %Y"),
+    }
 )
 
 
-def read_line(line):
+def parse_event(line):
     for name, (pattern, fmt) in FORMATS.items():
         match = pattern.fullmatch(line.strip())
         if not match:
             continue
-        stamp, level, component, message = match.groups()
+        if name == "Thunderbird":
+            stamp, component, message = match.groups()
+            component = component.partition("(")[0]
+            level = "UNKNOWN"
+        elif name == "Apache":
+            stamp, level, message = match.groups()
+            level = level.upper()
+            component = "apache"
+        else:
+            stamp, level, component, message = match.groups()
         if name == "BGL":
             component, level = level, component
         try:
@@ -47,43 +64,45 @@ def read_line(line):
             )
         except (ValueError, OSError, OverflowError):
             return None
-        code = re.search(r"\bstatus:\s*([45]\d\d)\b", message) if name == "OpenStack" else None
-        alert = level in {"ERROR", "FATAL", "SEVERE", "CRITICAL", "ALERT", "EMERGENCY", "FAILURE"}
-        reason = None
-        if code:
-            reason = "HTTP " + code[1]
-        elif alert and (name != "BGL" or FAULT.search(message)):
-            reason = "fault signal"
         if not re.fullmatch(r"[\w.$-]{1,96}", component) or re.search(
             r"\d{10}|AIza|secret|password|token", component, re.I
         ):
             component = "unknown"
-        return name, time, component, level, reason
-    return None
+
+        host = line.split(None, 4)[3] if not fmt else ""
+        return Event(name, time, component, level, message, host)
 
 
-def scan(text):
+def read_line(line):
+    event = parse_event(line)
+    if event:
+        _, groups, _ = detect([(1, event)])
+        return (
+            event.name,
+            event.time,
+            event.component,
+            event.level,
+            groups[0][0][2] if groups else None,
+        )
+
+
+def scan(text, *, window=120, include_flags=False):
     lines = text.splitlines()
     if len(lines) > 2000:
         raise ValueError("Too many lines")
-    groups = defaultdict(list)
-    counts = defaultdict(int)
-    for idx, line in enumerate(lines, 1):
-        parsed = read_line(line)
-        if parsed:
-            name, time, component, level, reason = parsed
-            counts[name] += 1
-            if reason:
-                groups[name, component, level, reason].append((time, idx))
-    if not counts:
+    events = [(i, event) for i, line in enumerate(lines, 1) if (event := parse_event(line))]
+    if not events:
         return None
-    if len(counts) != 1 or len(groups) > 100:
-        raise ValueError("Split the log by format or component")
-    name = next(iter(counts))
+    names = {event.name for _, event in events}
+    if len(names) != 1:
+        raise ValueError("Split the log by format")
+    name = names.pop()
+    flags, groups, details = detect(events, window)
     digest = hashlib.sha256(text.encode()).hexdigest()
     results = {}
-    for (_, component, level, reason), items in groups.items():
-        ts = max(items)[0].isoformat()
+    for (component, level, reason, template), group in groups[:100]:
+        ts = group["last"].isoformat()
+        items = group["lines"]
         data = dict(
             state="alert",
             input_sha256=digest,
@@ -91,21 +110,42 @@ def scan(text):
             level=level,
             signal=reason,
             count=len(items),
-            first_seen=min(items)[0].isoformat(),
-            sample_lines=[n for _, n in items[:10]],
-            clock="epoch" if name == "BGL" else "UTC assumed",
+            first_seen=group["first"].isoformat(),
+            sample_lines=items[:10],
+            clock="epoch" if name in {"BGL", "Thunderbird"} else "UTC assumed",
+            template=template,
+            score=group["score"],
+            factors=group["factors"],
+            window_seconds=window,
         )
         snapshot = dict(
-            signal=dict(run_id=f"{name}-line-{items[0][1]}", service=component, observed_at=ts),
+            signal=dict(run_id=f"{name}-line-{items[0]}", service=component, observed_at=ts),
             records=dict(run=dict(ts=ts, data=data)),
         )
         Fixture(snapshot)
         payload = json.dumps(snapshot, sort_keys=True)
         results["u" + hashlib.sha256(payload.encode()).hexdigest()[:20]] = payload
-    return dict(
+
+    details["leaders"] = [
+        dict(
+            component=k[0],
+            reason=k[2],
+            template=k[3],
+            count=len(g["lines"]),
+            score=g["score"],
+            factors=g["factors"],
+            line=g["lines"][0],
+        )
+        for k, g in groups[:3]
+    ]
+    result = dict(
         format=name,
-        parsed=counts[name],
-        unparsed=len(lines) - counts[name],
-        alerts=sum(map(len, groups.values())),
+        parsed=len(events),
+        unparsed=len(lines) - len(events),
+        alerts=len(flags),
         results=results,
+        detection=details,
     )
+    if include_flags:
+        result["flags"] = flags
+    return result

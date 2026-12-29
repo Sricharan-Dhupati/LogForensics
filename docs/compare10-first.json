@@ -1,0 +1,111 @@
+{
+  "BGL": {
+    "M9": {
+      "lines": 48000,
+      "parsed": 47526,
+      "alerts": 7564,
+      "groups": 15,
+      "withheld": 15,
+      "omitted": 0,
+      "tp": 3651,
+      "fp": 3913,
+      "fn": 964,
+      "tn": 39472,
+      "sha256": "9391d00929a0cd772d1eccba34f7e4c7c27ed5e45a7389483d83194b03372b43",
+      "mean_ingest_ms": 9.41,
+      "precision": 0.48268,
+      "recall": 0.79112,
+      "f1": 0.59956
+    },
+    "M10A": {
+      "lines": 48000,
+      "parsed": 47526,
+      "alerts": 7597,
+      "groups": 96,
+      "withheld": 96,
+      "omitted": 0,
+      "tp": 4610,
+      "fp": 2987,
+      "fn": 5,
+      "tn": 40398,
+      "sha256": "9391d00929a0cd772d1eccba34f7e4c7c27ed5e45a7389483d83194b03372b43",
+      "mean_ingest_ms": 35.25,
+      "precision": 0.60682,
+      "recall": 0.99892,
+      "f1": 0.755
+    }
+  },
+  "Thunderbird": {
+    "M9": {
+      "supported": false
+    },
+    "M10A": {
+      "lines": 2000,
+      "parsed": 2000,
+      "alerts": 33,
+      "groups": 33,
+      "withheld": 33,
+      "omitted": 0,
+      "tp": 0,
+      "fp": 33,
+      "fn": 0,
+      "tn": 1967,
+      "sha256": "903bbfa61c34d4803e4adcb0d726ff2eeb9a2e11971243269a2035fa6c3bbeb0",
+      "mean_ingest_ms": 107.02,
+      "precision": 0.0,
+      "recall": null,
+      "f1": 0.0
+    }
+  },
+  "Apache": {
+    "M9": {
+      "supported": false
+    },
+    "M10A": {
+      "lines": 2000,
+      "parsed": 2000,
+      "alerts": 595,
+      "groups": 175,
+      "withheld": 100,
+      "omitted": 75,
+      "sha256": "c7efa3eb686e3a96bd2f8f4457b2a7887e9cf2f3649327f1b4e87af841363ce8",
+      "mean_ingest_ms": 249.54
+    }
+  },
+  "BGL_old": {
+    "M9": {
+      "lines": 2000,
+      "parsed": 2000,
+      "alerts": 233,
+      "groups": 3,
+      "withheld": 3,
+      "omitted": 0,
+      "tp": 136,
+      "fp": 97,
+      "fn": 7,
+      "tn": 1760,
+      "sha256": "2a819ea540909db682005c9cf948387a40729b5c2e9f19d430e29ce704825496",
+      "mean_ingest_ms": 17.96,
+      "precision": 0.58369,
+      "recall": 0.95105,
+      "f1": 0.7234
+    },
+    "M10A": {
+      "lines": 2000,
+      "parsed": 2000,
+      "alerts": 155,
+      "groups": 104,
+      "withheld": 100,
+      "omitted": 4,
+      "tp": 143,
+      "fp": 12,
+      "fn": 0,
+      "tn": 1845,
+      "sha256": "2a819ea540909db682005c9cf948387a40729b5c2e9f19d430e29ce704825496",
+      "mean_ingest_ms": 258.0,
+      "precision": 0.92258,
+      "recall": 1.0,
+      "f1": 0.95973
+    }
+  }
+}

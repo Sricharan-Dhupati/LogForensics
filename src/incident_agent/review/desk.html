@@ -327,9 +327,10 @@
     </details>
     <details id="importer">
       <summary>Import incident data</summary>
-      <p>Choose a UTF-8 CSV, JSON, JSONL or log (key=value, BGL, Spark, HDFS, OpenStack) up to 1 MiB. Processing stays local. Use sanitized data.</p>
+      <p>Choose a UTF-8 CSV, JSON, JSONL or log (key=value, BGL, Spark, HDFS, OpenStack, Apache, Thunderbird) up to 1 MiB. Processing stays local. Use sanitized data.</p>
       <div class="flex">
         <input type="file" id="file" aria-label="Event file" accept=".csv,.json,.jsonl,.log">
+        <label>Raw log window (seconds) <input type="number" id="seconds" min="1" max="3600" value="120"></label>
         <button id="inspect">Preview incidents</button>
       </div>
       <details><summary>Map columns manually</summary>
@@ -546,7 +547,7 @@
           const mapping = {};
           for (const input of $("mapping").querySelectorAll("input"))
             if (input.value.trim()) mapping[input.name] = input.value.trim();
-          draft = {mapping, format:file.name.split(".").pop().toLowerCase(),
+          draft = {mapping, window:Number($("seconds").value), format:file.name.split(".").pop().toLowerCase(),
             text:new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer())};
         }
         const response = await fetch("/upload", {method:"POST",
@@ -561,9 +562,12 @@
           Object.entries(result.mapping).map(([k,v]) => k+" ← "+v).join(" · "),
           ...Object.values(result.cases)].join("\n"));
         if (result.raw) {
-          const a=result.raw;
+          const a=result.raw,d=result.detection;
           put("preview",[a.format+" · "+a.parsed+" parsed · "+a.unparsed+" unparsed · "+a.alerts+" flagged lines · "+ids.length+" groups",
-            "Grouped by component, severity and signal. These are unverified alerts. "+(a.format==="BGL"?"":"UTC assumed."),
+            "Unverified leads · "+d.window+"s window · threshold "+d.threshold+"/100 · "+d.omitted+" groups omitted",
+            ...d.leaders.map(g=>g.component+" · "+g.reason+" · template "+g.template+" · line "+g.line+" · ×"+g.count+
+              " · peak "+g.score+"/100 ("+Object.entries(g.factors).map(([k,v])=>k+" +"+v).join(", ")+")"),
+            ...Object.entries(d.suppressed).map(([k,v])=>"Suppressed "+v+" · "+k),
             ...Object.values(result.cases)].join("\n"));
         }
         if (!save) { $("save").hidden = !ids.length; return; }
