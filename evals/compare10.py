@@ -10,7 +10,7 @@ from pathlib import Path
 from time import perf_counter
 from unittest.mock import patch
 
-from evals.reserve import ROOT, STARTS
+from evals.reserve import FIRST, ROOT, STARTS
 from incident_agent.connectors import rawlogs
 from incident_agent.connectors.uploads import ingest
 from incident_agent.review.workflow import review
@@ -112,6 +112,7 @@ if __name__ == "__main__":
         reports = {}
         for name, paths in {
             "BGL": [ROOT / f"window{i}.log" for i in STARTS],
+            "BGL_discovery": [ROOT / f"window{i}.log" for i in FIRST],
             "Thunderbird": [ROOT / "thunder.log"],
             "Apache": [ROOT / "apache.log"],
             "BGL_old": [ROOT / "loghub/BGL.log"],

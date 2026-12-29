@@ -6,17 +6,18 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
-from incident_agent.connectors.rawlogs import read_line
+from incident_agent.connectors.rawlogs import scan
 from incident_agent.connectors.uploads import ingest
 from incident_agent.review.workflow import review
 
 
 def score(lines):
     counts = Counter()
-    for line in lines:
-        tag, rest = line.split(" ", 1)
-        parsed = read_line("- " + rest)
-        predicted = bool(parsed and parsed[-1])
+    masked = "\n".join("- " + line.split(" ", 1)[1] for line in lines)
+    flags = scan(masked, include_flags=True)["flags"]
+    for index, line in enumerate(lines, 1):
+        tag = line.split(" ", 1)[0]
+        predicted = index in flags
         counts[
             "tp"
             if predicted and tag != "-"

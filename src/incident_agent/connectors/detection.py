@@ -9,19 +9,23 @@ from drain3.drain import Drain
 
 HIGH = {"ERROR", "FATAL", "SEVERE", "CRITICAL", "ALERT", "EMERGENCY", "FAILURE", "CRIT", "EMERG"}
 FAULT = re.compile(
-    r"\b(error|failed|failure|fatal|panic|timeout|timed out|exception|denied|out of memory|data storage interrupt|kernel terminated|segfault|unrecoverable|connection refused|link has been severed)\b",
+    r"\b(error|failed|failure|fatal|panic|timeout|timed out|exception|denied|out of memory|data storage interrupt|kernel terminated|exited abnormally|segfault|unrecoverable|connection refused|link has been severed)\b",
     re.I,
 )
 STRONG = re.compile(
-    r"\b(panic|out of memory|kernel terminated|segfault|unrecoverable|data storage interrupt)\b",
+    r"\b(panic|out of memory|kernel terminated|exited abnormally|segfault|unrecoverable|data storage interrupt)\b",
     re.I,
 )
 DIAGNOSTIC = re.compile(
     r"^(?:exception syndrome register|error status register|error address register)\b", re.I
 )
-RECOVERY = re.compile(r"\b(?:error corrected|no errors?|0 errors?|recovered successfully)\b", re.I)
+RECOVERY = re.compile(
+    r"\b(?:error corrected|detected and corrected|no alerts? (?:are )?active|no errors?|0 errors?|recovered successfully)\b",
+    re.I,
+)
 INPUT = re.compile(
-    r"error loading .{0,512}(?:invalid or missing program image|no such file or directory)", re.I
+    r"error loading .{0,512}(?:invalid or missing program image|not a \w+ program image|no such file or directory)",
+    re.I,
 )
 VARIABLE = re.compile(r"(?:\b0x[\da-f]+|\b\d+(?:\.\d+)*|/\S+)", re.I)
 THRESHOLD = 60
@@ -92,11 +96,12 @@ def detect(events, window=120):
             counts[expired] -= 1
         repeat = counts[pattern]
         distinct = len(recent) > repeat
+        # Repeating a weak signal alone must stay below threshold.
         factors = dict(
             signal=base,
             severity=15 if event.level in HIGH else 0,
             novelty=5 if (scope, pattern) not in seen else 0,
-            frequency=min(15, repeat * 5),
+            frequency=min(15 if event.level in HIGH else 10, repeat * 5),
             correlation=15 if distinct else 0,
         )
         seen.add((scope, pattern))
